@@ -92,17 +92,20 @@ function flip(before) {
   }
 }
 
-let undoId = null, tt;
-function toast(msg, id) {
+let undoId = null, toastAct = null, tt;
+function toast(msg, id, act) {
   $('#toastT').textContent = msg;
   undoId = id ?? null;
-  $('#toastU').style.display = undoId ? '' : 'none';
+  toastAct = act ?? null;
+  $('#toastU').textContent = act?.label ?? 'برگردان';
+  $('#toastU').style.display = undoId || act ? '' : 'none';
   $('#toast').classList.add('on');
   clearTimeout(tt);
   tt = setTimeout(() => $('#toast').classList.remove('on'), TOAST_MS);
 }
 $('#toastU').onclick = () => {
-  if (undoId) { const id = undoId; import('./rewind.js').then(m => { m.undo(S, id, Date.now()); save(); renderAll(); announce('برگشت.'); }); }
+  if (toastAct) toastAct.run();
+  else if (undoId) { const id = undoId; import('./rewind.js').then(m => { m.undo(S, id, Date.now()); save(); renderAll(); announce('برگشت.'); }); }
   undoId = null;
   $('#toast').classList.remove('on');
 };
@@ -528,4 +531,28 @@ onResize();
 setState('idle');
 openLink();
 document.fonts?.ready.then(placeDue);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+// Updates. A new service worker that takes over reloads the page once, unless something is being typed or is
+// open; then a toast offers it. The guard is per version and per tab, and the first install never reloads.
+const sw = navigator.serviceWorker;
+if (sw) {
+  const UPDATE_EVERY = 10 * 60e3;
+  let had = !!sw.controller, reg = null, checked = 0, composing = false, reloading = false;
+  const check = () => { if (reg && Date.now() - checked > UPDATE_EVERY) { checked = Date.now(); reg.update().catch(() => {}); } };
+  const ask = w => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = e => r(e.data); w.postMessage('version?', [ch.port2]); setTimeout(() => r('?'), 1000); });
+  addEventListener('compositionstart', () => { composing = true; }, true);
+  addEventListener('compositionend', () => { composing = false; }, true);
+  sw.addEventListener('message', e => { if (e.data === 'version?') e.ports[0]?.postMessage('page'); });
+  sw.addEventListener('controllerchange', async () => {
+    if (!had) { had = true; return; }
+    if (reloading) return;
+    const key = 'ssl-reloaded-' + await ask(sw.controller);
+    const a = document.activeElement, busy = composing || (a?.matches('input,textarea') && a.value.trim()) || ui.trapped || state === 'answer' || state === 'think';
+    if (busy || sessionStorage.getItem(key)) { toast('نسخهٔ تازه آماده است', null, { label: 'تازه کن', run: () => location.reload() }); return; }
+    sessionStorage.setItem(key, '1');
+    reloading = true;
+    location.reload();
+  });
+  sw.register('sw.js').then(r => { reg = r; check(); });
+  sw.startMessages();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+}

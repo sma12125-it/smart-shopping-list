@@ -1,4 +1,4 @@
-const VERSION = '2.0.2';
+const VERSION = '2.0.3';
 const CACHE = `smart-shopping-list-${VERSION}`;
 const ASSETS = [
   './',
@@ -43,7 +43,9 @@ const ASSETS = [
   'icons/apple-touch-icon.png',
 ];
 
+let upgrade = false;
 self.addEventListener('install', event => {
+  upgrade = !!self.registration.active;
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
@@ -51,8 +53,29 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k.startsWith('smart-shopping-list-') && k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(() => { if (upgrade) reloadOldPages(); }),
   );
+});
+
+// Pages from before 2.0.3 (v1 included) cannot reload themselves when this worker takes over, so they
+// would keep showing old HTML. On an upgrade each open window is asked, and one that does not answer is
+// reloaded once. On a first install the pages came from the network and are current.
+// activate runs once per version, so this cannot loop; pages that answer handle the update themselves.
+// It runs after activation, not inside waitUntil: the reload's own request waits for activation to finish.
+const answers = client => new Promise(resolve => {
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => resolve(true);
+  client.postMessage('version?', [ch.port2]);
+  setTimeout(() => resolve(false), 1500);
+});
+async function reloadOldPages() {
+  const windows = await self.clients.matchAll({ type: 'window' });
+  await Promise.all(windows.map(async w => { if ('navigate' in w && !(await answers(w))) await w.navigate(w.url).catch(() => {}); }));
+}
+
+self.addEventListener('message', event => {
+  if (event.data === 'version?') event.ports[0]?.postMessage(VERSION);
 });
 
 self.addEventListener('fetch', event => {
