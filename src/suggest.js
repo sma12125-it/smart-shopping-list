@@ -58,6 +58,9 @@ export function reject(item, now) {
   };
 }
 
+// Rejections only count while consecutive: any real purchase breaks the streak.
+export const purchase = (item, now) => ({ ...item, ticks: [...(item.ticks ?? []), now], rejects: 0 });
+
 export const accept = item => ({ ...item, rejects: 0, snoozeUntil: 0 });
 
 export const enable = item => ({ ...item, suggest: true, rejects: 0, snoozeUntil: 0 });

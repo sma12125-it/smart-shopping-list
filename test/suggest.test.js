@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DAY, accept, enable, interval, median, purchases, reject, suggestions } from '../src/suggest.js';
+import { DAY, accept, enable, interval, median, purchase, purchases, reject, suggestions } from '../src/suggest.js';
 
 const H = 36e5;
 const T0 = Date.UTC(2026, 0, 1);
@@ -119,4 +119,27 @@ test('accepting breaks a rejection streak', () => {
 test('rejecting while M comes from the answer snoozes by 1.5 × the answer', () => {
   const r = reject(item({ ticks: at(0), usualDays: 2 }), T0 + 2 * DAY);
   assert.equal(r.snoozeUntil, T0 + 5 * DAY);
+});
+
+test('a real purchase between rejections resets the streak', () => {
+  let i = item({ ticks: at(0, 7, 14) });
+  i = reject(reject(i, T0 + 20 * DAY), T0 + 31 * DAY);
+  i = purchase(i, T0 + 40 * DAY);
+  assert.equal(i.rejects, 0);
+  i = reject(i, T0 + 46 * DAY);
+  assert.equal(i.suggest, true);
+  assert.equal(i.rejects, 1);
+});
+
+test('only three rejections with no purchase in between turn suggestions off', () => {
+  let i = item({ ticks: at(0, 7, 14) });
+  i = reject(i, T0 + 20 * DAY);
+  i = purchase(i, T0 + 25 * DAY);
+  i = reject(reject(i, T0 + 31 * DAY), T0 + 42 * DAY);
+  assert.equal(i.suggest, true);
+  assert.equal(reject(i, T0 + 53 * DAY).suggest, false);
+});
+
+test('purchase records the tick', () => {
+  assert.deepEqual(purchase(item({ ticks: at(0) }), T0 + DAY).ticks, at(0, 1));
 });

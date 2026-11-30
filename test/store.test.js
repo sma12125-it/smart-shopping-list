@@ -51,3 +51,25 @@ test('suggestion responses update counters and state', () => {
   toggleSuggest(s, key);
   assert.equal(s.items[key].suggest, false);
 });
+
+test('ticking an item resets its rejection streak', () => {
+  const s = blank();
+  const { id, key } = add(s, { name: 'کره' });
+  check(s, id, T);
+  s.items[key].usualDays = 7;
+  rejectSuggestion(s, key, T + 6 * 864e5);
+  rejectSuggestion(s, key, T + 17 * 864e5);
+  check(s, add(s, { name: 'کره' }).id, T + 20 * 864e5);
+  assert.equal(s.items[key].rejects, 0);
+  assert.equal(rejectSuggestion(s, key, T + 27 * 864e5).suggest, true);
+});
+
+test('bringing an item back from bought does not count as a new addition', () => {
+  const s = blank();
+  add(s, { name: 'نان تست' });
+  const { id } = add(s, { name: 'ماست' });
+  check(s, id, T);
+  restore(s, 0, T + 2 * 864e5);
+  assert.equal(s.stats.added, 2);
+  assert.equal(s.list.length, 2);
+});

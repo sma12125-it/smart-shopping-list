@@ -1,5 +1,5 @@
 import { CATALOG, CUSTOM, addQty, normalize } from './catalog.js';
-import { MERGE_WINDOW, accept, enable, reject } from './suggest.js';
+import { MERGE_WINDOW, accept, enable, purchase, reject } from './suggest.js';
 
 const KEY = 'smart-shopping-list:v1';
 const LOG_LIMIT = 30;
@@ -43,7 +43,7 @@ function record(s, name) {
   return { key, rec, isNew: true };
 }
 
-export function add(s, { name, qty, unit, place }, { fromSuggestion = false, ms } = {}) {
+export function add(s, { name, qty, unit, place }, { fromSuggestion = false, ms, counted = true } = {}) {
   const { key, rec, isNew } = record(s, name);
   if (place && isNew) rec.place = place;
   const q = qty ?? rec.qty;
@@ -51,7 +51,7 @@ export function add(s, { name, qty, unit, place }, { fromSuggestion = false, ms 
   const existing = s.list.find(i => i.key === key);
   if (existing) existing.qs = addQty(existing.qs, q, u);
   else s.list.push({ id: s.nid++, key, place: rec.place, qs: [[q, u]] });
-  s.stats.added++;
+  if (counted) s.stats.added++;
   if (fromSuggestion) s.stats.fromSuggestion++;
   if (ms > 0) s.stats.addMs = [...s.stats.addMs, Math.round(ms)].slice(-TIMINGS_LIMIT);
   return { key, rec, isNew, merged: !!existing, id: existing?.id ?? s.nid - 1 };
@@ -61,17 +61,18 @@ export function check(s, id, now) {
   const item = s.list.find(i => i.id === id);
   if (!item) return;
   s.list = s.list.filter(i => i !== item);
-  s.items[item.key].ticks.push(now);
+  s.items[item.key] = purchase(s.items[item.key], now);
   s.log = [{ key: item.key, qs: item.qs, t: now }, ...s.log].slice(0, LOG_LIMIT);
 }
 
 // Bringing back something ticked under 12 hours ago undoes that tick; older ticks stay as history.
+// It is not a new addition, so the success counters stay untouched.
 export function restore(s, index, now) {
   const [entry] = s.log.splice(index, 1);
   if (!entry) return;
   const rec = s.items[entry.key];
   if (now - entry.t < MERGE_WINDOW) rec.ticks = rec.ticks.filter(t => t !== entry.t);
-  for (const [qty, unit] of entry.qs) add(s, { name: rec.name, qty, unit });
+  for (const [qty, unit] of entry.qs) add(s, { name: rec.name, qty, unit }, { counted: false });
 }
 
 export function remove(s, id) {
