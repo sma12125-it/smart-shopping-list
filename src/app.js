@@ -418,6 +418,13 @@ const wakeAsk = e => {
   q.removeEventListener('input', wakeAsk);
   askMod().then(m => m.replay(e.type));
 };
+// Enter before ask.js is in: the disabled send button would swallow it, so it is queued and sent once on load.
+let queued = null;
+q.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || askApi || e.isComposing) return;
+  e.preventDefault();
+  queued ??= askMod().then(m => m.send());
+});
 q.addEventListener('focus', wakeAsk);
 q.addEventListener('input', wakeAsk);
 $('#ask').onsubmit = e => { e.preventDefault(); askMod().then(m => m.send()); };

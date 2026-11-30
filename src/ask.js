@@ -55,9 +55,10 @@ export function init(context) {
   ui.q.addEventListener('blur', () => { setTimeout(() => { if (ui.state === 'listen' && !ui.q.value.trim() && !ui.micOn) { ui.setState('idle'); ui.idleVoice(); } }, 120); });
 }
 
+// Whatever happened before this module loaded: focus, and the text typed so far, exactly as typed.
 export function replay(type) {
   if (type === 'focus') onFocus();
-  else onInput();
+  if (ui.q.value) onInput();
 }
 
 export async function send() {
