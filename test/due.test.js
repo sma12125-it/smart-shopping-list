@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { suggestions } from '../src/suggest.js';
-import { act, add, blank, check, rejectSuggestion, suggestable, undo } from '../src/store.js';
+import { act, add, blank, check, rejectSuggestion, suggestable } from '../src/store.js';
+import { undo } from '../src/rewind.js';
 
 const DAY = 864e5;
 const T = Date.UTC(2026, 0, 1);

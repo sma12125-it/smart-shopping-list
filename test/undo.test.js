@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UNDO_LIMIT, diff, revert } from '../src/undo.js';
-import { act, add, applyCard, blank, check, rejectSuggestion, undo } from '../src/store.js';
+import { UNDO_LIMIT, diff } from '../src/undo.js';
+import { chain, revert, undo } from '../src/rewind.js';
+import { act, add, applyCard, blank, check, rejectSuggestion } from '../src/store.js';
 import { price, setBudget } from '../src/money.js';
 import { parse } from '../src/parse.js';
 
@@ -21,7 +22,7 @@ test('diff and revert round-trip arrays, nested objects and scalars', () => {
   after.v = 'new';
   after.added = [1];
   const patch = diff(before, after);
-  assert.deepEqual(patch.a, { at: 1, n: 2, was: [2] });
+  assert.deepEqual(patch.a, { add: [9, 9], del: [[1, 2]] });
   assert.deepEqual(patch.o.keys.y, { d: 5 });
   revert(after, patch);
   assert.deepEqual(after, before);
@@ -107,4 +108,32 @@ test('for sharing, an undo is a new edit: a removed row leaves a fresh tombstone
   assert.equal(s.tombs['ماست'], undefined);
   assert.deepEqual(s.history, []);
   assert.deepEqual(s.items['ماست'].ticks, []);
+});
+
+test('adding عدس, کره and چای: each one undoes on its own, in any order', () => {
+  const s = blank('dev');
+  add(s, { name: 'شیر' }, { now: T });
+  for (const n of ['عدس', 'کره', 'چای']) act(s, 'card', x => add(x, { name: n }, { now: T }), T, n);
+  const [a, k, c] = s.undo;
+  for (const e of s.undo) assert.deepEqual(chain(s.undo, e.id), [e]);
+  undo(s, a.id, T + 1);
+  assert.deepEqual(s.list.map(r => r.key), ['شیر', 'کره', 'چای']);
+  assert.equal(s.items['عدس'], undefined);
+  undo(s, c.id, T + 2);
+  assert.deepEqual(s.list.map(r => r.key), ['شیر', 'کره']);
+  undo(s, k.id, T + 3);
+  assert.deepEqual(s.list.map(r => r.key), ['شیر']);
+});
+
+test('an action is tied only to later actions on the same item', () => {
+  const s = blank('dev');
+  act(s, 'card', x => add(x, { name: 'شیر' }, { now: T }), T, 'شیر');
+  act(s, 'card', x => add(x, { name: 'نان تست' }, { now: T }), T, 'نان تست');
+  act(s, 'check', x => check(x, x.list.find(r => r.key === 'شیر').id, T + 1), T + 1, 'شیر');
+  const [milk, bread, tick] = s.undo;
+  assert.deepEqual(chain(s.undo, milk.id), [tick, milk]);
+  assert.deepEqual(chain(s.undo, bread.id), [bread]);
+  undo(s, bread.id, T + 2);
+  assert.deepEqual(s.list.map(r => r.key), []);
+  assert.equal(s.items['شیر'].ticks.length, 1);
 });

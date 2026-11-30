@@ -6,7 +6,7 @@ import { MONTHS, esc, J, short } from './fmt.js';
 import { toFa as fa } from './num.js';
 import { parsePrice } from './amount.js';
 import { inline } from './inline.js';
-import { chain } from './undo.js';
+import { chain, undo } from './rewind.js';
 
 const MOVERS_MAX = 6;
 const costOf = h => (h.price && h.qs?.every(([, u]) => u === h.price.u) ? h.qs.reduce((s, [q]) => s + q * h.price.v, 0) : null);
@@ -61,7 +61,7 @@ export function budHTML(s, now) {
    <div class="cap">خط ۸۰٪ = ${short(bud * 0.8)}؛ ${spent < bud * 0.8 ? `${short(bud * 0.8 - spent)} مانده تا آن.` : `${fa(st.pct)}٪ خرج شده.`}</div>`
     : `<div class="big num">${short(spent)} <small>تومان خرجِ ${month}</small></div>
    <p class="bud-nudge">بودجهٔ ماهانه نداری. <button class="inl" id="budEdit">یکی بگذار</button></p>`;
-  const estHTML = est.count && !est.priced
+  const estHTML = !est.count ? '' : !est.priced
     ? '<div class="est"><span>تخمین فهرست فعلی</span><button class="inl" id="estPrice">هنوز قیمت هیچ قلمی را ندارم</button></div>'
     : `<div class="est"><span>تخمین فهرست فعلی</span><b class="num">${short(est.total)} تومان</b><small>از ${fa(est.priced)} قلم از ${fa(est.count)}؛ ${est.priced < est.count ? 'بقیه قیمت ندارند.' : 'همه قیمت دارند.'}</small></div>`;
   const mv = movers(s);
@@ -85,7 +85,7 @@ function wire() {
     if (one) ctx.addRows(again(ctx.S, ctx.S.history.filter(h => h.key === one.dataset.again && h.t === +one.dataset.t), false), one, { kind: 'again' });
     const u = e.target.closest('[data-undo]');
     if (u) {
-      store.undo(ctx.S, +u.dataset.undo, Date.now());
+      undo(ctx.S, +u.dataset.undo, Date.now());
       store.save(ctx.S);
       ctx.renderAll();
       render(ctx);

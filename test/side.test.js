@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { act, add, blank, check, undo } from '../src/store.js';
+import { act, add, blank, check } from '../src/store.js';
+import { undo } from '../src/rewind.js';
 import { price, setBudget } from '../src/money.js';
 import { budHTML, recentHTML, trips } from '../src/side.js';
 import { weekHTML } from '../src/week.js';
@@ -60,7 +61,7 @@ test('the current month bar: pale projection with enough data, «تا امروز
   assert.ok(svg.includes('با همین روند ۳ میلیون'));
 });
 
-test('«کارهای اخیر»: last 20 actions, newest first; one a later action built on says which instead of undoing both', () => {
+test('«کارهای اخیر»: last 20 actions, newest first; blocked only when a later action changed the same item, and it says which', () => {
   const s = blank('dev');
   act(s, 'card', x => add(x, { name: 'شیر' }, { now: T }), T, 'شیر');
   act(s, 'budget', x => setBudget(x, 5e6), T + 1, '۵ میلیون');
@@ -71,11 +72,13 @@ test('«کارهای اخیر»: last 20 actions, newest first; one a later acti
   act(t, 'card', x => add(x, { name: 'شیر' }, { now: T }), T, 'شیر');
   act(t, 'budget', x => setBudget(x, 5e6), T + 1, '۵ میلیون');
   act(t, 'card', x => add(x, { name: 'نان تست' }, { now: T }), T + 2, 'نان تست');
+  act(t, 'check', x => check(x, x.list.find(r => r.key === 'شیر').id, T + 3), T + 3, 'شیر');
   const html = recentHTML(t);
   assert.ok(html.indexOf('افزودن: نان تست') < html.indexOf('بودجه'));
-  assert.ok(html.includes('اول «افزودن: نان تست» را برگردان'));
   assert.equal((html.match(/ disabled/g) ?? []).length, 1);
-  undo(t, t.undo[1].id, T + 3);
+  assert.match(html, /افزودن: شیر<small>[^<]*؛ اول «خرید: شیر» را برگردان/);
+  undo(t, t.undo[1].id, T + 4);
   assert.equal(t.budget, null);
-  assert.equal(t.list.length, 2);
+  undo(t, t.undo[1].id, T + 5);
+  assert.deepEqual(t.list.map(r => r.key), []);
 });

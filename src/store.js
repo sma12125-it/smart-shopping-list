@@ -1,6 +1,6 @@
 import { BASE_PLACES, CATALOG, CATALOG_BY_KEY, CUSTOM, CUSTOM_SYMBOLS, addQty, normalize } from './catalog.js';
 import { MERGE_WINDOW, accept, alwaysDue, enable, interval, purchase, reject } from './suggest.js';
-import { UNDO_LIMIT, chain, diff, revert } from './undo.js';
+import { UNDO_LIMIT, diff } from './undo.js';
 
 const KEY = 'smart-shopping-list:v1';
 const LOG_LIMIT = 30;
@@ -134,7 +134,7 @@ function record(s, name) {
 }
 
 // Hybrid clock: never behind wall time, always ahead of anything already seen, so local edits beat merged ones.
-function stamp(s, now) {
+export function stamp(s, now) {
   s.clock = Math.max(now, s.clock + 1);
   return { t: s.clock, d: s.device };
 }
@@ -249,24 +249,3 @@ export function act(s, kind, fn, now = Date.now(), label = '') {
   return result;
 }
 
-const listShape = s => new Map(s.list.map(r => [r.key, JSON.stringify(r.qs)]));
-
-// Undoes an action and any later one that touched the same data. For sharing, what the undo changed
-// on the list is a new edit, so it gets fresh stamps (and a tombstone where a row disappears).
-export function undo(s, id, now = Date.now()) {
-  const picked = chain(s.undo, id);
-  const before = listShape(s);
-  for (const e of picked) revert(s, e.patch);
-  // An undone card still counts as a card shown; only cardsUndone moves.
-  s.stats.cards += picked.reduce((n, e) => n + (e.patch.stats?.keys.cards?.d ?? 0), 0);
-  s.undo = s.undo.filter(e => !picked.includes(e));
-  const after = listShape(s);
-  for (const key of new Set([...before.keys(), ...after.keys()])) {
-    if (before.get(key) === after.get(key)) continue;
-    const row = s.list.find(r => r.key === key);
-    if (row) { Object.assign(row, stamp(s, now)); delete s.tombs[key]; }
-    else s.tombs[key] = stamp(s, now);
-  }
-  s.stats.cardsUndone += picked.filter(e => e.kind === 'card').length;
-  return picked.map(e => e.kind);
-}
