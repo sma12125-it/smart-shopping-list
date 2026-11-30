@@ -152,11 +152,14 @@ test('places and choices survive a save and reload', () => {
   assert.deepEqual(back.places, [p]);
 });
 
-test('broken or missing storage loads a blank v2 state', () => {
+test('broken or missing storage loads a blank current state with its own device id', () => {
   const storage = memory();
-  assert.deepEqual(load(storage), blank());
+  const a = load(storage);
+  assert.deepEqual(a, blank(a.device));
+  assert.match(a.device, /^[0-9a-f]{10}$/);
   storage.setItem('smart-shopping-list:v1', '{not json');
-  assert.deepEqual(load(storage), blank());
+  const b = load(storage);
+  assert.deepEqual(b, blank(b.device));
 });
 
 test('v1 data migrates: catalog-default places drop, real choices and history stay', () => {
@@ -177,10 +180,10 @@ test('v1 data migrates: catalog-default places drop, real choices and history st
     menuSeen: true,
   };
   const s = migrate(structuredClone(v1));
-  assert.equal(s.version, 2);
+  assert.equal(s.version, SCHEMA);
   assert.deepEqual(s.places, []);
   assert.equal('menuSeen' in s, false);
-  assert.deepEqual(s.list.map(r => Object.keys(r).sort()), [['id', 'key', 'qs'], ['id', 'key', 'qs'], ['id', 'key', 'qs']]);
+  assert.deepEqual(s.list.map(r => Object.keys(r).sort()), Array(3).fill(['d', 'id', 'key', 'qs', 't']));
   assert.equal(s.items['مرغ'].place, null);
   assert.equal(placeOf(s, 'مرغ'), 'ghassabi');
   assert.equal(placeOf(s, 'شیر'), 'meydan');
@@ -188,13 +191,13 @@ test('v1 data migrates: catalog-default places drop, real choices and history st
   assert.equal(placeOf(s, 'زعفران'), 'super');
   assert.deepEqual(s.items['شیر'].ticks, v1.items['شیر'].ticks);
   assert.equal(s.items['شیر'].usualDays, 7);
-  assert.deepEqual(s.stats, v1.stats);
+  assert.deepEqual(s.stats, { ...blank().stats, ...v1.stats });
   assert.equal(s.nid, 4);
   restore(s, 0, T + 3600e3);
   assert.equal(s.items['مرغ'].rejects, 0);
 });
 
-test('migrating v2 data is a no-op', () => {
+test('migrating current data is a no-op', () => {
   const s = blank();
   add(s, { name: 'شیر', place: 'meydan' });
   assert.deepEqual(migrate(structuredClone(s)), s);
