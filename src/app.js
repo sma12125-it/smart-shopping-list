@@ -1,4 +1,5 @@
-import { CUSTOM_SYMBOLS, SYMBOLS, parseEntry, search, toFa } from './catalog.js';
+import { CUSTOM_SYMBOLS, SYMBOLS, parseEntry, search } from './catalog.js';
+import { toFa } from './num.js';
 import { DAY, median, suggestions } from './suggest.js';
 import { anim, flySeed, timing } from './motion.js';
 import * as store from './store.js';

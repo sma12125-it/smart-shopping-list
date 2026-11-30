@@ -1,3 +1,5 @@
+import { toLatin } from './num.js';
+
 export const SYMBOLS = {
   bag: '<path d="M5 8.5h14l-1.2 11.5H6.2z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
   leaf: '<path d="M12 21C6.5 17 6.5 8 12 3c5.5 5 5.5 14 0 18z"/><path d="M12 7v14"/>',
@@ -53,12 +55,9 @@ export const CATALOG = ROWS.map(([name, unit, qty, place, suggest]) => ({ name, 
 
 export const CUSTOM = { unit: 'عدد', qty: 1, place: 'super', suggest: true };
 
-const FA = '۰۱۲۳۴۵۶۷۸۹';
-const AR = '٠١٢٣٤٥٦٧٨٩';
-export const toLatin = s => s.replace(/[۰-۹٠-٩]/g, d => String(FA.includes(d) ? FA.indexOf(d) : AR.indexOf(d))).replace('٫', '.');
-export const toFa = v => String(v).replace(/\d/g, d => FA[d]).replace('.', '٫');
-
 export const normalize = s => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s]+/g, ' ').trim();
+export const CATALOG_BY_KEY = new Map(CATALOG.map(c => [normalize(c.name), c]));
+
 export const clean = s => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
 
 // «گوجه ۲ کیلو» → { name: 'گوجه', qty: 2, unit: 'کیلو' }
