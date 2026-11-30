@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فهرست خرید</title>
+<meta name="description" content="فهرست خرید خانگی که یاد می‌گیرد چه چیزی کی تمام می‌شود.">
+<meta name="theme-color" content="#E8DCC2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/Vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="src/app.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div>
+      <h1>فهرست خرید<span class="dot">.</span></h1>
+      <div class="date" id="date"></div>
+    </div>
+    <button class="iconbtn" id="share" aria-label="خروجی متنی فهرست برای پیام‌رسان">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4.5"/></svg>
+    </button>
+  </header>
+
+  <div class="listzone">
+    <div class="count" id="count"></div>
+
+    <section class="suggest" id="suggest" aria-label="پیشنهادها">
+      <svg class="string" viewBox="0 0 64 48" aria-hidden="true"><path d="M14 46 C 6 30, 30 18, 22 2" fill="none" stroke="#7a6446" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div class="tagwrap"><div class="tagcard">
+        <div class="tag-h"><b>احتمالاً لازم داری</b><small>بر اساس خریدهای قبلی</small></div>
+        <div id="sugRows"></div>
+      </div></div>
+    </section>
+
+    <div id="groups"></div>
+
+    <details class="bought" id="bought">
+      <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg><span id="boughtLbl">خریده‌شده</span></summary>
+      <ul id="boughtList" style="list-style:none"></ul>
+      <button class="btn-text stats" id="stats">خروجی آمار محلی</button>
+    </details>
+  </div>
+
+  <section class="empty" aria-live="polite">
+    <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true" style="margin:0 auto">
+      <path d="M40 46 L110 44 L118 132 Q75 138 32 133 Z" fill="#C9A878" stroke="#1F1A14" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M40 46 L48 30 L102 29 L110 44" fill="#B8956A" stroke="#1F1A14" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M55 58 q4 10 0 20 M95 57 q-4 10 0 20" fill="none" stroke="#1F1A14" stroke-width="2" stroke-linecap="round"/>
+      <path d="M50 96 h48 M52 108 h36 M54 119 h22" stroke="#B3301C" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 5"/>
+      <path d="M78 22 q8 -14 18 -10 q-6 10 -18 10 z" fill="#2F6B3A" stroke="#1F1A14" stroke-width="1.6"/>
+      <path d="M76 30 q-1 -6 2 -8" fill="none" stroke="#1F1A14" stroke-width="1.6"/>
+    </svg>
+    <h2>پاکت خالیه!</h2>
+    <p>هر چی لازم داری بنویس؛ دو حرف کافیه.<br>از خریدهات یاد می‌گیرم کِی یادت بندازم.</p>
+    <div class="note">از اینجا شروع کن
+      <svg width="60" height="70" viewBox="0 0 60 70" fill="none" stroke="#B3301C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 4 C 12 22, 46 36, 28 64"/><path d="M18 54 L28 65 L37 52"/></svg>
+    </div>
+  </section>
+
+  <div class="dock" id="dock">
+    <div class="freq" id="freq" role="dialog" aria-labelledby="freqQ">
+      <div class="tape" aria-hidden="true"></div>
+      <div class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg><span id="freqItem"></span></div>
+      <h3 id="freqQ">معمولاً هر چند وقت؟</h3>
+      <div class="opts" role="group" aria-label="بازهٔ خرید">
+        <button class="opt" data-d="1" aria-pressed="false">هر روز</button>
+        <button class="opt" data-d="7" aria-pressed="false">هفتگی</button>
+        <button class="opt" data-d="14" aria-pressed="false">دوهفته‌ای</button>
+        <button class="opt" data-d="30" aria-pressed="false">ماهانه</button>
+      </div>
+      <div class="row2"><span class="why" id="freqWhy">اختیاری — تا پیشنهادها از همین هفته شروع شوند</span><button class="btn-text" id="freqSkip">بعداً</button></div>
+    </div>
+    <div class="menu" id="menu" role="dialog" aria-labelledby="menuQ">
+      <div class="tape" aria-hidden="true"></div>
+      <h3 id="menuQ"></h3>
+      <div class="opts" role="group" aria-label="محل خرید" id="menuPlaces"></div>
+      <div class="row2"><button class="btn-text" id="menuSuggest"></button><button class="btn-text" id="menuRemove">حذف از فهرست</button></div>
+    </div>
+    <div class="receipt">
+      <ul class="ac" id="ac" role="listbox" aria-label="پیشنهاد از کاتالوگ"></ul>
+      <form class="qa" id="qa" autocomplete="off">
+        <label>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E5140" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5H4.5V15z"/><path d="M13 6.5l4.5 4.5"/></svg>
+          <span class="sr">افزودن قلم</span>
+          <input id="inp" placeholder="چی لازمه؟ مثلاً «شی…»" aria-autocomplete="list" aria-controls="ac">
+        </label>
+        <button class="addbtn" id="addBtn" type="submit" disabled aria-label="افزودن">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </form>
+      <p class="hint" id="hint" hidden>برای تغییر محل خرید یا حذف، قلم را نگه دار</p>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<template id="stampTpl">
+  <svg class="stamp" viewBox="0 0 80 80" aria-hidden="true">
+    <defs><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 1.3" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs>
+    <g filter="url(#rough)" fill="none" stroke="#B3301C">
+      <circle cx="40" cy="40" r="36" stroke-width="3"/>
+      <circle cx="40" cy="40" r="30" stroke-width="1.3"/>
+      <text x="40" y="47" text-anchor="middle" fill="#B3301C" stroke="none" font-family="Lalezar" font-size="19">خرید شد</text>
+      <path d="M17 26 h46 M17 56 h46" stroke-width="1.3" stroke-dasharray="2 3"/>
+    </g>
+  </svg>
+</template>
+</body>
+</html>
