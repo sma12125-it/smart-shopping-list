@@ -14,14 +14,18 @@ function graph(entry) {
 
 const LAZY = ['amount.js', 'ask.js', 'chart.js', 'dishes.js', 'due.js', 'history.js', 'inline.js', 'layer.js', 'listx.js', 'money.js', 'pager.js', 'parse.js', 'share.js', 'sheets.js', 'side.js', 'sync.js', 'tray.js', 'voice.js', 'week.js', 'weekly.js'];
 const BUDGET = 24 * 1024;
+const entries = () => [...readFileSync(new URL('../index.html', import.meta.url), 'utf8').matchAll(/<script type="module" src="src\/([\w-]+\.js)">/g)].map(m => m[1]);
 
 test('typing, dishes, sharing, QR, merge, chart, sheets, voice and the side pane load only when used', () => {
   const first = graph('app.js');
   for (const lazy of LAZY) assert.ok(!first.has(lazy), lazy);
 });
 
-test(`first-load JS stays within ${BUDGET / 1024}KB gzip, unminified`, () => {
-  const bytes = [...graph('app.js')].reduce((n, f) => n + gzipSync(src(f), { level: 9 }).length, 0);
+test(`first-load JS (static imports from index.html, gzip -9 per file) stays within ${BUDGET} B`, t => {
+  const files = new Set(entries().flatMap(e => [...graph(e)]));
+  assert.ok(files.has('app.js'));
+  const bytes = [...files].reduce((n, f) => n + gzipSync(src(f), { level: 9 }).length, 0);
+  t.diagnostic(`first load ${bytes} B gzip, margin ${BUDGET - bytes} B`);
   assert.ok(bytes <= BUDGET, `${bytes} > ${BUDGET}`);
 });
 
