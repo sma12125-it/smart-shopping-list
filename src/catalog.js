@@ -59,13 +59,14 @@ export function parseEntry(text) {
 export function search(query, entries, limit = 4) {
   const q = normalize(query);
   if (q.length < 2) return [];
-  const starts = [], contains = [];
+  const exact = [], starts = [], contains = [];
   for (const e of entries) {
     const n = normalize(e.name);
-    if (n.startsWith(q)) starts.push(e);
+    if (n === q) exact.push(e);
+    else if (n.startsWith(q)) starts.push(e);
     else if (n.includes(q)) contains.push(e);
   }
-  return starts.concat(contains).slice(0, limit);
+  return [...exact, ...starts, ...contains].slice(0, limit);
 }
 
 // Same unit adds up; a different unit stays alongside. No guessed conversions.

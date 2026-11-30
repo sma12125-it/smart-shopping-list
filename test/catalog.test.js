@@ -33,3 +33,10 @@ test('Persian digits for display', () => {
   assert.equal(toFa(12), '۱۲');
   assert.equal(toFa(1.5), '۱٫۵');
 });
+
+test('an exact name match ranks first, ahead of longer names sharing the prefix', () => {
+  assert.equal(search('سیب', CATALOG)[0].name, 'سیب');
+  assert.equal(search('سیب', CATALOG)[1].name, 'سیب‌زمینی');
+  const own = [{ name: 'شیر کاکائو' }, { name: 'شیر' }];
+  assert.equal(search('شیر', own)[0].name, 'شیر');
+});
