@@ -58,6 +58,7 @@
         <div class="pane-scroll">
           <div class="ph"><h2 id="listH">فهرست</h2><span id="listCnt"></span></div>
           <div class="wktop" id="wkTop"></div>
+          <div class="sugg" id="sugg"></div>
           <div id="groups"></div>
           <div class="bought" id="bought"></div>
         </div>
@@ -92,13 +93,15 @@
 </div>
 <div class="sheet" id="shPlace" role="dialog" aria-modal="true" aria-labelledby="plH">
   <div class="grab"></div>
-  <div class="sh-h"><h3 id="plH">کجا و هر چند وقت؟</h3><button class="ib" data-close aria-label="بستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-h"><h3 id="plH">کجا، هر چند وقت، چند؟</h3><button class="ib" data-close aria-label="بستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="cap" id="plItem"></p>
   <div class="chips" id="plChips" role="group" aria-label="محل خرید"></div>
-  <div class="cap" style="margin-top:16px">تکرار</div><div class="chips" id="rpChips" role="group" aria-label="تکرار" style="margin-top:6px"></div><p class="cap" id="rpNote" aria-live="polite" style="min-height:20px;margin-top:4px"></p>
+  <div class="cap sec">تکرار</div><div class="chips" id="rpChips" role="group" aria-label="تکرار" style="margin-top:6px"></div><p class="cap" id="rpNote" aria-live="polite" style="min-height:20px;margin-top:4px"></p>
   <div class="chips" id="rpAsk" role="group" aria-label="معمولاً هر چند وقت؟" hidden></div>
-  <form class="newp" id="prForm"><label class="sr" for="prIn" id="prL">قیمت</label><input id="prIn" inputmode="decimal" placeholder="قیمت، مثلاً ۸۵ هزار"><button class="b-line" type="submit">ثبت قیمت</button></form>
-  <form class="newp" id="plNew"><label class="sr" for="plIn">جای تازه</label><input id="plIn" placeholder="جای تازه، مثلاً عطاری" maxlength="18"><button class="b-line" type="submit">افزودن</button></form>
+  <div class="cap sec" id="prL">قیمت</div>
+  <p class="pr-now" id="prNow"></p>
+  <p class="cap" id="prLast" aria-live="polite"></p>
+  <div class="acts sec"><button class="b-ghost" id="plDel">حذف از فهرست</button></div>
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">برگردان</button></div>
 </body>

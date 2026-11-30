@@ -69,7 +69,12 @@ svg{display:block}
 
 /* پاسخ: اقلامی که از دل دم بیرون می‌آیند */
 .tray{position:absolute;left:0;right:0;padding:0 20px;display:none}
-.tray.on{display:block}
+.tray.on{display:block;overflow-y:auto}
+.land .voice,.land .understand{left:auto;right:0;width:36%}
+.land .voice p{font-size:15px;line-height:1.6}
+.land .tray.on{display:flex;flex-direction:column;overflow:hidden;min-height:160px}
+.land .tray h2,.land .tray .meta,.land .tray .go{flex:none}
+.land .prop{flex:1;min-height:0;overflow-y:auto}
 .tray h2{font-size:16px;font-weight:500}
 .tray .meta{font-size:13.5px;color:var(--ink2);font-weight:300;margin-top:1px}
 .prop{list-style:none;margin-top:8px}
@@ -130,10 +135,20 @@ svg{display:block}
 .row.new{animation:newrow 1.2s ease-out}
 @keyframes newrow{from{background:color-mix(in srgb,var(--i1) 22%,transparent)}to{background:transparent}}
 .bought{margin-top:22px;font-size:13.5px;color:var(--ink2)}
+.bought h3,.sugg h3{font-size:13px;font-weight:400;color:var(--ink2);margin-bottom:4px}
+.bought .bt{min-height:44px;padding:0 12px;margin:0 0 6px 6px;border-radius:22px;border:1px solid var(--line);color:var(--ink2)}
+.bought .bt:hover{border-color:var(--acc);color:var(--ink)}
+.sugg{margin:4px 0 10px}
+.srow{display:flex;align-items:center;gap:6px;min-height:56px;border-bottom:1px solid var(--line)}
+.srow .nm{flex:1;font-size:15px}.srow .nm small{display:block;font-size:12px;color:var(--ink2)}
+.row.swipe{transition:none;background:var(--bg);position:relative;z-index:1}
+#world{touch-action:pan-y;overscroll-behavior-x:contain}
 
 /* ── کنار: سابقه، خرج، هفته ── */
 .seg{display:flex;gap:2px;padding:3px;background:color-mix(in srgb,var(--line) 70%,transparent);border-radius:13px;margin:8px 0 6px}
 .seg button{flex:1;min-height:44px;border-radius:10px;font-size:14px;color:var(--ink2)}
+.seg button{min-height:38px;position:relative}
+.seg button::before{content:"";position:absolute;inset:-3px 0}
 .seg button[aria-selected=true]{background:var(--surf);color:var(--ink);font-weight:500;box-shadow:0 1px 2px rgba(31,36,33,.08)}
 .tabp{display:none}.tabp.on{display:block}
 .wk{margin-top:16px}
@@ -153,6 +168,8 @@ svg{display:block}
 .chart text{font-family:Vazirmatn,sans-serif;font-size:11px;fill:var(--ink2)}
 .mv{margin-top:18px}
 .mv h3{font-size:14px;font-weight:500;margin-bottom:2px}
+.recent{margin-top:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}.recent h3{font-size:14px;font-weight:500;margin-bottom:2px}
+.again:disabled{color:var(--ink2);opacity:.6}
 .mrow{display:flex;align-items:center;min-height:48px;border-bottom:1px solid var(--line);gap:8px;font-size:14.5px}
 .mrow .n{flex:1}
 .mrow .d{font-size:13.5px;min-width:64px;text-align:left}
@@ -164,12 +181,36 @@ svg{display:block}
 
 /* تأیید = همان دکمهٔ ارسال، با برچسب آنچه اضافه می‌شود */
 .ask .send.pill{width:auto;padding:0 14px;font-size:14.5px;font-weight:500;white-space:nowrap}
-.tray .qe{display:none;width:56px;min-height:44px;border:1px solid var(--line);border-radius:8px;text-align:center;background:#fff;font-size:14px}
+.tray .qe{display:none;width:56px;min-height:44px;border:1px solid var(--line);border-radius:8px;text-align:center;background:var(--surf);font-size:16px}
 .tray.edit .qe{display:inline-block}.tray.edit .qv{display:none}
 .meter{position:relative}.meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink2)}
 .est{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:16px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}
 .est b{font-weight:500}.est small{flex-basis:100%;font-size:12.5px;color:var(--ink2)}
-.hsearch{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surf);font-size:15px;margin-top:6px}
+.bud-nudge{font-size:14px;color:var(--ink2);margin-top:6px}
+.inl{min-height:44px;padding:0 4px;color:var(--acc);font-weight:500;text-decoration:underline dotted 1.5px;text-underline-offset:5px}
+.bud-edit{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.bud-edit input{flex:1;min-width:0;font-size:22px;font-weight:500;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:none;padding:6px 0;min-height:44px}
+.bud-edit input:focus-visible{outline:none;border-bottom:2px solid var(--acc)}
+.bud-edit .u{font-size:14px;color:var(--ink2)}
+#statsBtn{color:var(--ink2)}
+#shPlace .cap{font-size:13px;font-weight:400;color:var(--ink2)}
+#shPlace .sec{margin-top:20px}
+.pr-now{font-size:14px;color:var(--ink2);margin-top:2px}
+.pr-now .inl{font-size:22px}
+#shPlace .cap.warn{color:#8A4A12}
+.price{display:flex;align-items:center;gap:4px;margin-top:6px;min-height:48px;padding:0 4px 0 14px;border-radius:12px;background:color-mix(in srgb,var(--line) 45%,transparent)}
+.price:focus-within{box-shadow:0 0 0 2px var(--acc);background:var(--surf)}
+.price input{flex:1;min-width:0;border:0;background:none;font-size:16px;min-height:44px}
+.price input:focus-visible{outline:none}
+.price .u{font-size:14px;color:var(--ink2)}
+.price .ok{width:44px;height:44px;border-radius:12px;color:var(--acc);display:grid;place-items:center}
+.price .ok:disabled{opacity:.4}
+.price .ok svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}
+#plAdd svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.prop li.gone .nm{color:var(--ink2);text-decoration:line-through 1px;text-decoration-color:var(--ink3)}
+.prop li .nm small b{font-weight:500;color:var(--ink)}
+.hsearch{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surf);font-size:16px;margin-top:6px}
+.hsearch:focus-visible{outline:none;border-color:transparent;box-shadow:0 0 0 2px var(--acc)}
 .wk h3 .again{min-height:44px;font-size:13px}
 .wktop{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2);padding:8px 0;border-bottom:1px solid var(--line)}
 .wktop span{flex:1}
@@ -192,9 +233,9 @@ svg{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;font-size:14.5px;background:var(--surf)}
 .chip[aria-pressed=true]{border-color:var(--acc);color:var(--acc);background:var(--acc-t);font-weight:500}
-.newp{display:flex;gap:8px;margin-top:12px}
-.newp input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;font-size:15px}
 .toast{position:fixed;left:50%;bottom:calc(var(--dock) + 10px);transform:translate(-50%,10px);opacity:0;z-index:70;background:var(--ink);color:#fff;border-radius:14px;display:flex;align-items:center;gap:6px;padding:0 6px 0 16px;min-height:48px;font-size:14.5px;font-weight:300;transition:opacity .2s,transform .25s;pointer-events:none;white-space:nowrap}
+.toast{visibility:hidden;transition:opacity .2s,transform .25s,visibility 0s .25s}
+.toast.on{visibility:visible;transition:opacity .2s,transform .25s,visibility 0s}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{min-height:44px;padding:0 12px;color:#BFE3DF;font-weight:500}
 .spark{position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--i1) 60%);box-shadow:0 0 10px 2px color-mix(in srgb,var(--i1) 70%,transparent);z-index:65;pointer-events:none}
@@ -225,17 +266,28 @@ svg{display:block}
 }
 .rm *{animation:none!important;transition-duration:.15s!important}
 .due{position:absolute;inset:0;pointer-events:none}
-.due button{position:absolute;left:0;top:0;pointer-events:auto;min-height:44px;padding:0 12px 0 14px;display:inline-flex;align-items:center;gap:7px;background:var(--surf);border:1px solid var(--line);border-radius:22px;font-size:14px;color:var(--ink);white-space:nowrap;transform:translate(-50%,-50%);animation:dueIn .52s cubic-bezier(.2,.8,.25,1) backwards;box-shadow:0 6px 18px -14px rgba(31,36,33,.45)}
-.due button.off{animation:dueOut .22s ease-in forwards;pointer-events:none}
-.due button i{font-style:normal;color:var(--ink2)}
-.due button .dot{width:6px;height:6px;border-radius:50%;background:var(--i1);animation:breathe 5.2s ease-in-out infinite}
-.due button svg{width:14px;height:14px;fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round}
-.due button:hover{border-color:var(--acc)}
-.due button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.due-p{position:absolute;left:0;top:0;pointer-events:auto;display:inline-flex;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:22px;transform:translate(-50%,-50%);animation:dueIn .52s cubic-bezier(.2,.8,.25,1) backwards;box-shadow:0 6px 18px -14px rgba(31,36,33,.45)}
+.due-p.off{animation:dueOut .22s ease-in forwards;pointer-events:none}
+.due-p.x-out{pointer-events:none}
+.due-p[hidden]{display:none}
+.due-p:hover{border-color:var(--acc)}
+.due-p [data-due]{min-height:44px;padding:0 12px 0 14px;display:inline-flex;align-items:center;gap:7px;border:0;background:none;border-radius:22px;font-size:14px;color:var(--ink);white-space:nowrap}
+.due-p [data-due] i{font-style:normal;color:var(--ink2)}
+.due-p [data-due] small{display:block;font-size:12px;line-height:1.3;color:var(--ink2);text-align:start}
+.due-p [data-due]>span:not(.dot){display:flex;flex-direction:column;line-height:1.35;padding:4px 0}
+.due-p [data-due] .dot{width:6px;height:6px;border-radius:50%;background:var(--i1);animation:breathe 5.2s ease-in-out infinite}
+.due-p [data-due] svg{width:14px;height:14px;fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round}
+.due-p [data-due]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.due-p .x,.srow .x{position:relative;width:32px;height:44px;display:grid;place-items:center;color:var(--ink3);border-radius:22px 0 0 22px}
+.due-p .x::before,.srow .x::before{content:"";position:absolute;inset:0 -12px 0 0}
+.due-p .x::after,.srow .x::after{content:"";position:absolute;right:0;top:12px;width:1px;height:20px;background:var(--line)}
+.due-p .x svg,.srow .x svg{width:12px;height:12px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.due-p .x:hover,.srow .x:hover{color:var(--ink)}
+.due-p .x:focus-visible,.srow .x:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @keyframes dueIn{from{opacity:0;transform:translate(-50%,-50%) scale(.94)}}   /* پایه پیداست؛ پویانمایی فقط ورود است، وابسته به rAF نیست */
 @keyframes dueOut{to{opacity:0;transform:translate(-50%,-50%) scale(.94)}}
 @keyframes breathe{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
-.rm .due button.off{display:none}
+.rm .due-p.off{display:none}
 .app:not([data-state="idle"]) .due{display:none}
 @media (min-width:700px){.due{display:none}}
 

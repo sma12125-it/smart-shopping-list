@@ -1,3 +1,4 @@
+// Annotated shader: docs/v2-mock.html on design/v2.
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -24,7 +25,6 @@ void main(){
  }
  for(int i=0;i<8;i++){ vec3 D=uD[i]; if(D.z>.1){ vec2 d=px-D.xy; float c=D.z*D.z/(dot(d,d)+1.); f+=c; fd+=c; } }
  float di=length(px-uI); f+=sin(di*.065-t*7.)*exp(-di*.0045)*uAmp*.12*smoothstep(.2,1.,f);
- // حوضِ نورِ گرم و سایهٔ نرم زیرِ دَم، تا از زمینهٔ کرم جدا شود
  vec2 pq=(px-uC-vec2(0.,uS*1.12))/(uS*vec2(1.2,.36));
  float pl=exp(-dot(pq,pq)); vec2 sq=(px-uC-vec2(0.,uS*1.02))/(uS*vec2(.9,.22)); float sd=exp(-dot(sq,sq));
  vec4 under=vec4(uI1*pl*0.220,pl*0.220)*(1.-.5*uK)+vec4(vec3(.36,.22,.1)*sd*0.130,sd*0.130)*(1.-uK);
@@ -33,43 +33,39 @@ void main(){
  float ang=uK*(1.9/(1.+dot(q,q))+t*1.8);
  float cs=cos(ang),sn=sin(ang); vec2 qs=mat2(cs,-sn,sn,cs)*q;
  float tt=t*(.32+uK*.5);
- // جریان: دو بار پیچش دامنه، آرام
  vec2 w=vec2(fb2(qs*.7+vec2(0.,tt*.22)),fb2(qs*.7+vec2(5.2,1.3)-vec2(tt*.18,0.)));
- // رشته‌های مارپیچ: زعفرانی که در آب هم زده شده؛ تابعِ جریان پیوسته، بی‌گره
  float rr=length(qs), th=atan(qs.y,qs.x);
  float tw=2.1+1.6*uK;
  float psi=th+tw*log(rr+.22)+1.15*fb2(qs*1.05+w*.9)-tt*.55;
  float psi2=th+(tw+.7)*log(rr+.22)+1.4*fb2(qs*1.3-w*.7+4.1)-tt*.7+1.9;
- float m1=smoothstep(-.18,.38,fb2(qs*.8+w*.6+7.3+tt*.05));   // شدت در طول رشته: جایی پر، جایی محو
+ float m1=smoothstep(-.18,.38,fb2(qs*.8+w*.6+7.3+tt*.05));
  float c1=.5+.5*cos(psi*2.), c2=.5+.5*cos(psi2*3.);
- float r1=(pow(c1,6.)*.85+pow(c1,36.)*.6)*m1;                   // نوار ابریشمی: بدنهٔ پهن و مغزِ روشن
+ float r1=(pow(c1,6.)*.85+pow(c1,36.)*.6)*m1;
  float r2=pow(c2,22.)*(.32+.45*(1.-m1));
- float fadeC=smoothstep(.04,.42,rr);                           // مرکز صاف و روشن می‌ماند
+ float fadeC=smoothstep(.04,.42,rr);
  r1*=fadeC; r2*=fadeC;
  float veil=pow(c1,2.)*.16*m1*fadeC;
  float body=smoothstep(.22,1.9,f); body*=body*(3.-2.*body)*.5+.5*body;
  float depth=smoothstep(.6,3.,f);
  float core=exp(-dot(q,q)*.85), heart=exp(-dot(q,q)*2.4);
  float g1=1.-uK;
- // لایهٔ پشتی (پارالاکس): کندتر، پهن‌تر، کم‌رنگ‌تر؛ در «فکر» خاموش تا مارپیچ دست‌نخورده بماند
  vec2 qb=qs*.86+vec2(.05,-.035)*sin(t*.21);
  float rb=length(qb), psib=atan(qb.y,qb.x)+(tw-.6)*log(rb+.3)+1.3*w.y-tt*.38+2.6;
  float rB=pow(.5+.5*cos(psib*2.),4.)*smoothstep(.05,.5,rb)*g1;
- // سایه‌زنیِ درونی: همان رشته کمی جابه‌جا، برای برجستگی
  vec2 qo=qs+vec2(-.045,.045);
  float pso=atan(qo.y,qo.x)+tw*log(length(qo)+.22)+(psi-th-tw*log(rr+.22));
  float co=.5+.5*cos(pso*2.);
  float r1o=(pow(co,6.)*.85+pow(co,36.)*.6)*m1*fadeC;
  float sh=clamp((r1o-r1)*2.,-1.,1.)*g1;
  float ink=clamp(r1+r2*.6+veil,0.,1.)*(.85+.2*uK+.15*uG);
- ink*=smoothstep(.05,.55,body);                                   // رشته بیرونِ بدنه محو می‌شود، نه لکهٔ قهوه‌ای
+ ink*=smoothstep(.05,.55,body);
  ink=max(ink,smoothstep(.25,.9,fd/f));
- vec3 water=mix(uW2,uW1,(.25+depth*.55)*.35);   // بی‌ته‌رنگِ سبزآبی تا با نارنجی خاکستری نشود
+ vec3 water=mix(uW2,uW1,(.25+depth*.55)*.35);
  vec3 heartC=mix(uI1,vec3(1.,.9,.7),0.300+.06*uG);
- vec3 col=mix(water,uI1,body*(0.380+.12*uN));                         // آبِ زعفرانی
- col=mix(col,heartC,core*0.850);                                       // قلبِ نارنجیِ گرم
- col=mix(col,vec3(1.,.965,.88),heart*0.450);                            // درخششِ مرکز
- col=mix(col,uI2,body*(1.-core)*(1.-ink)*0.450);                        // لبه‌های کهربایی
+ vec3 col=mix(water,uI1,body*(0.380+.12*uN));
+ col=mix(col,heartC,core*0.850);
+ col=mix(col,vec3(1.,.965,.88),heart*0.450);
+ col=mix(col,uI2,body*(1.-core)*(1.-ink)*0.450);
  col=mix(col,mix(uI1,uI2,.35),rB*0.550);
  vec3 inkC=mix(uI1,uI2,smoothstep(.4,1.1,r1)*.85);
  col=mix(col,inkC,min(1.,ink*1.150));

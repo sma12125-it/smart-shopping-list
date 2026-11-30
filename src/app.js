@@ -1,22 +1,21 @@
 import * as store from './store.js';
-import { SYMBOLS } from './catalog.js';
-import { parsePrice, round, toFa as fa, toLatin } from './num.js';
+import { round, toFa as fa } from './num.js';
+import { CK, PLUS, J, esc, qtyText, sym } from './fmt.js';
 import { suggestions } from './suggest.js';
-import { Spring, anim as springAnim, curve } from './motion.js';
+import { Spring, anim as springAnim } from './motion.js';
 import { water } from './water.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app');
 if (RM) document.documentElement.classList.add('rm');
 const anim = (el, kf, sp, ex) => springAnim(el, kf, sp, RM, ex);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const J = (d, o) => new Intl.DateTimeFormat('fa-IR-u-ca-persian', o).format(d);
 const later = f => (window.requestIdleCallback ?? setTimeout)(() => f());
 const lazy = f => { let p; return () => (p ??= f()); };
-const parseMod = lazy(() => import('./parse.js'));
 const sideMod = lazy(() => import('./side.js'));
-const syncMod = lazy(() => Promise.all([import('./sync.js'), import('./share.js')]));
-const voiceMod = lazy(() => import('./voice.js'));
+const weekMod = lazy(() => import('./week.js'));
+const chartMod = lazy(() => import('./chart.js'));
+const sheetsMod = lazy(() => import('./sheets.js'));
+const trayMod = lazy(() => import('./tray.js'));
 
 /* نور روز: ساعت ← آب، زعفران، زمینه */
 const PAL = {
@@ -37,19 +36,14 @@ $('meta[name=theme-color]').content = P.bg;
 let S = store.load();
 const save = () => store.save(S);
 const nameOf = key => S.items[key]?.name ?? key;
-const qtyText = qs => qs.map(([q, u]) => `${fa(q)} ${u}`).join(' و ');
 const place = id => store.placeById(S, id) ?? store.placeById(S, 'super');
-const sym = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOLS[k] || SYMBOLS.circle}</svg>`;
-const CK = '<span><svg viewBox="0 0 14 14"><path d="M3 7.3l2.6 2.6L11 4.4"/></svg></span>';
-const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const TICK_MS = 550;
 const TOAST_MS = 10000;
-const THINK_MS = curve('state').duration;
 
 // One confirmed change, kept undoable; returns its result and undo id.
-function act(kind, fn) {
+function act(kind, fn, label) {
   const last = S.undo.at(-1)?.id;
-  const r = store.act(S, kind, fn, Date.now());
+  const r = store.act(S, kind, fn, Date.now(), label);
   save();
   const id = S.undo.at(-1)?.id;
   return { r, id: id !== last ? id : null };
@@ -57,7 +51,6 @@ function act(kind, fn) {
 
 /* فهرست */
 const rowsOf = () => S.list.map(r => ({ ...r, name: nameOf(r.key), place: store.placeOf(S, r.key) }));
-const today = () => new Date().setHours(0, 0, 0, 0);
 
 function renderList(flash = []) {
   const g = $('#groups');
@@ -76,7 +69,7 @@ function renderList(flash = []) {
       const tog = () => check(it, li);
       li.querySelector('.ck').onclick = tog;
       li.querySelector('.bd').onclick = tog;
-      li.querySelector('.pl').onclick = () => openPlace(it);
+      li.querySelector('.pl').onclick = () => sheetsMod().then(m => m.openPlace(ui, it));
       return li;
     }));
     return [sec];
@@ -84,8 +77,7 @@ function renderList(flash = []) {
   const n = rows.length;
   $('#listCnt').textContent = n ? fa(n) + ' قلم مانده' : 'چیزی نمانده';
   $('#pgCnt').textContent = fa(n);
-  const done = S.history.filter(h => h.t >= today());
-  $('#bought').textContent = done.length ? `خریده‌شدهٔ امروز: ${[...new Set(done.map(h => h.name))].join('، ')}` : '';
+  listx?.extras();
   $('#hDate').textContent = J(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
   $('#hSub').textContent = `${P.greet}؛ ${n ? fa(n) + ' قلم مانده' : 'فهرست خالی است'}`;
 }
@@ -125,7 +117,7 @@ function check(it, li) {
   setTimeout(() => {
     ticking.delete(it.id);
     const before = positions();
-    const { id } = act('check', s => store.check(s, it.id, Date.now()));
+    const { id } = act('check', s => store.check(s, it.id, Date.now()), it.name);
     renderList();
     flip(before);
     pulse(0.6);
@@ -135,9 +127,9 @@ function check(it, li) {
 }
 
 function addRows(rows, fromEl, { kind = 'card', source, suggestion } = {}) {
-  const { r, id } = act(kind, s => (suggestion ? [store.acceptSuggestion(s, suggestion)] : store.applyCard(s, rows.map(x => ({ ...x, checked: true })), { source, now: Date.now() })));
+  const { r, id } = act(kind, s => (suggestion ? [store.acceptSuggestion(s, suggestion)] : store.applyCard(s, rows.map(x => ({ ...x, checked: true })), { source, now: Date.now() })), suggestion ? nameOf(suggestion) : rows.map(x => x.name).join('، '));
   renderList(r.map(x => x.id));
-  flyTo(fromEl, r.length);
+  if (!RM && fromEl) { const f = fromEl.getBoundingClientRect(); trayMod().then(m => m.flyTo(f, r.length)); }
   pulse(1);
   const names = r.map(x => x.rec.name), merged = r.filter(x => x.merged).map(x => x.rec.name);
   toast((names.length > 2 ? `${fa(names.length)} قلم به فهرست رفت` : `${names.join(' و ')} به فهرست رفت`) + (merged.length ? `؛ ${merged[0]} با قبلی یکی شد` : ''), id);
@@ -146,45 +138,45 @@ function addRows(rows, fromEl, { kind = 'card', source, suggestion } = {}) {
 }
 
 function runAuto() {
-  const { r, id } = act('auto', s => store.autoAdd(s, Date.now()));
+  const { r, id } = act('auto', s => store.autoAdd(s, Date.now()), 'همیشه');
   if (!r.length) return;
   renderList(r.map(x => S.list.find(l => l.key === x.key)?.id));
   toast(`${r.map(x => x.name).join('، ')}: ${store.ALWAYS_WHY}`, id);
 }
 
-/* کنار: سابقه، خرج، هفته */
-let side = null, weekNow = null;
-async function refreshSide() {
-  side = await sideMod();
-  const now = Date.now();
-  weekNow = side.week(S, now);
-  const q = $('#hq')?.value ?? '';
-  if (!$('#hq')) $('#tp-hist').innerHTML = side.histHTML(S);
-  else $('#hlist').innerHTML = side.trips(S, q.trim());
-  $('#tp-bud').innerHTML = side.budHTML(S, now);
-  $('#tp-week').innerHTML = side.weekHTML(weekNow, true);
-  $('#wkTop').hidden = !weekNow;
-  $('#wkTop').innerHTML = weekNow ? `<span>${esc(weekNow.text)}</span><button class="b-ghost why2">از کجا؟</button>` : '';
+/* کنار: سابقه و خرج فقط وقتی دیده می‌شوند، هفته وقتی فهرست یا کنار دیده می‌شود */
+let weekOn = false, sideOn = false;
+async function showWeek() {
+  weekOn = true;
+  const m = await weekMod();
+  const w = m.week(S, Date.now());
+  $('#tp-week').innerHTML = m.weekHTML(w, true);
+  $('#wkTop').hidden = !w;
+  $('#wkTop').innerHTML = w ? `<span>${esc(w.text)}</span><button class="b-ghost why2">از کجا؟</button>` : '';
 }
-document.addEventListener('input', e => { if (e.target.id === 'hq' && side) $('#hlist').innerHTML = side.trips(S, e.target.value.trim()); });
+async function showSide() {
+  sideOn = true;
+  const m = await sideMod();
+  m.render(ui);
+  if ($('#t-bud').getAttribute('aria-selected') === 'true') drawChart();
+}
+const drawChart = () => chartMod().then(m => { const box = $('#chart'); if (box) box.innerHTML = m.chart(S, Date.now()); });
+function refreshSide() {
+  if (weekOn) showWeek();
+  if (sideOn) showSide();
+}
+let listx = null;
+const listxMod = lazy(() => import('./listx.js').then(m => { m.init(ui); return (listx = m); }));
+function reveal() {
+  const phone = mqPhone.matches;
+  if (!phone || view === 2) listxMod();
+  if (!weekOn && (!phone || view !== 1)) showWeek();
+  if (!sideOn && (mqDesk.matches || (phone && view === 0) || ui.sideOpen)) showSide();
+}
 document.addEventListener('click', e => {
   const w = e.target.closest('.why');
   if (w) { const d = w.parentElement.nextElementSibling; const open = d.hidden; d.hidden = !open; w.setAttribute('aria-expanded', open); }
   if (e.target.closest('.why2')) { go(0); selTab('t-week'); }
-  const trip = e.target.closest('[data-trip-again]');
-  if (trip) { const day = +trip.dataset.tripAgain; addRows(side.again(S, S.history.filter(h => new Date(h.t).setHours(0, 0, 0, 0) === day), true), trip, { kind: 'again' }); }
-  const one = e.target.closest('[data-again]');
-  if (one) addRows(side.again(S, S.history.filter(h => h.key === one.dataset.again && h.t === +one.dataset.t), false), one, { kind: 'again' });
-  if (e.target.closest('#statsBtn')) exportStats();
-});
-document.addEventListener('submit', e => {
-  if (e.target.id !== 'budForm') return;
-  e.preventDefault();
-  const v = parsePrice($('#budIn').value);
-  if (!(v > 0)) return toast('مبلغ را نفهمیدم؛ مثلاً «۶ میلیون»');
-  const { id } = act('budget', s => store.setBudget(s, v));
-  refreshSide();
-  toast('بودجهٔ ماه ثبت شد', id);
 });
 $$('.seg [role=tab]').forEach((t, i, all) => {
   t.onclick = () => selTab(t.id);
@@ -203,19 +195,7 @@ function selTab(id) {
     t.tabIndex = on ? 0 : -1;
     $('#' + t.getAttribute('aria-controls')).classList.toggle('on', on);
   });
-}
-
-async function exportStats() {
-  const { added, fromSuggestion, accepted, rejected, addMs, fromText, fromDish, cards, cardsUndone } = S.stats;
-  const { median } = await import('./suggest.js');
-  const report = {
-    exportedAt: new Date().toISOString(), added, fromSuggestion, accepted, rejected, fromText, fromDish, cards, cardsUndone,
-    fromSuggestionShare: added ? fromSuggestion / added : null,
-    acceptanceRate: accepted + rejected ? accepted / (accepted + rejected) : null,
-    cardUndoRate: cards ? cardsUndone / cards : null,
-    medianAddSeconds: addMs.length ? median(addMs) / 1000 : null,
-  };
-  try { await navigator.clipboard.writeText(JSON.stringify(report, null, 2)); toast('آمار محلی کپی شد'); } catch { toast('کپی نشد؛ دسترسی کلیپ‌بورد بسته است'); }
+  if (id === 't-bud' && sideOn) drawChart();
 }
 
 /* مدل فضایی: فهرست | دَم | خرج و سابقه */
@@ -226,243 +206,54 @@ function go(v, focus = true) {
   if (mqPhone.matches) {
     view = Math.max(0, Math.min(2, v));
     trackX.t = -view;
-    if (RM) trackX.p = trackX.t;
+    if (RM) { trackX.p = trackX.t; anim($(['#pSide', '#pCore', '#pList'][view]), [{ opacity: 0 }, { opacity: 1 }], 'pane', { fill: 'none' }); }
     app.dataset.v = view;
     $$('#pager [data-go]').forEach(b => b.setAttribute('aria-current', +b.dataset.go === view));
     $('#pgBar').style.right = ((2 - view + 0.5) * 33.333 - 11) + '%';
     ['#pSide', '#pCore', '#pList'].forEach((q, i) => { $(q).inert = i !== view; });
     if (focus && view !== 1) setTimeout(() => $(view === 2 ? '#listH' : '#sideH').focus?.(), RM ? 0 : 250);
+    reveal();
     wake();
-  } else if (v === 0 && !mqDesk.matches) openSide();
-  else if (v === 1 && !mqDesk.matches) closeSide();
+  } else if (v === 0 && !mqDesk.matches) layerMod().then(m => m.openSide());
+  else if (v === 1 && !mqDesk.matches) layer?.closeSide();
 }
 $$('#pager [data-go]').forEach(b => { b.onclick = () => go(+b.dataset.go); });
-(() => {
-  let s = null;
-  const w = $('#world');
-  w.addEventListener('pointerdown', e => {
-    if (!mqPhone.matches || e.target.closest('input,.sheet,.tray .go')) return;
-    s = { x: e.clientX, y: e.clientY, t: performance.now(), base: trackX.p, drag: false, id: e.pointerId };
-  });
-  w.addEventListener('pointermove', e => {
-    if (!s) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y;
-    if (!s.drag) {
-      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) { s.drag = true; w.setPointerCapture(s.id); }
-      else if (Math.abs(dy) > 12) { s = null; return; }
-      else return;
-    }
-    trackX.p = trackX.t = Math.max(-2.15, Math.min(0.15, s.base + dx / w.clientWidth));
-    trackX.v = 0;
-    wake();
-  });
-  const end = e => {
-    if (!s) return;
-    if (s.drag) {
-      const dx = e.clientX - s.x, v = dx / Math.max(1, performance.now() - s.t);
-      go(-Math.max(-2, Math.min(0, -Math.round(-(s.base + dx / w.clientWidth + v * 0.25)))));
-      const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
-      w.addEventListener('click', stop, { capture: true, once: true });
-      setTimeout(() => w.removeEventListener('click', stop, { capture: true }), 50);
-    }
-    s = null;
-  };
-  w.addEventListener('pointerup', end);
-  w.addEventListener('pointercancel', end);
-})();
+// Swiping between pages: pager.js, loaded on the first touch.
+const pagerMod = lazy(() => import('./pager.js').then(m => m.init(ui)));
+$('#world').addEventListener('pointerdown', e => {
+  if (!mqPhone.matches || e.target.closest('input,.sheet,.tray .go,.row')) return;
+  const s = { x: e.clientX, y: e.clientY, t: performance.now(), base: trackX.p, id: e.pointerId };
+  pagerMod().then(down => down(s));
+});
 
-let sideOpen = false;
-function openSide() {
-  if (sideOpen) return;
-  sideOpen = true;
-  const p = $('#pSide');
-  p.classList.add('open');
-  $('#scrim').classList.add('on');
-  $('#tbSide').setAttribute('aria-expanded', 'true');
-  anim(p, [{ transform: 'translateX(-102%)' }, { transform: 'translateX(0)' }], 'sheet');
-  trap(p, closeSide);
-}
-function closeSide() {
-  if (!sideOpen) return;
-  sideOpen = false;
-  const p = $('#pSide');
-  $('#scrim').classList.remove('on');
-  $('#tbSide').setAttribute('aria-expanded', 'false');
-  anim(p, [{ transform: 'translateX(0)' }, { transform: 'translateX(-102%)' }], 'sheet').finished.then(() => { if (!sideOpen) p.classList.remove('open'); });
-  untrap();
-}
-$('#tbSide').onclick = () => openSide();
-
-/* برگه‌ها و تلهٔ فوکوس */
-let trapEl = null, trapClose = null, lastFocus = null;
-const focusables = el => [...el.querySelectorAll('button,input,[href],[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
-function trap(el, onClose) {
-  lastFocus = document.activeElement;
-  trapEl = el;
-  trapClose = onClose;
-  setTimeout(() => { const h = el.querySelector('h2,h3'); if (h) { h.tabIndex = -1; h.focus(); } else (focusables(el)[0] || el).focus(); }, 30);
-  [...document.body.children].forEach(c => { if (c !== el && !c.contains(el) && c.id !== 'scrim' && c.tagName !== 'SCRIPT') c.inert = true; });
-  if (el.closest('#app')) { $$('.pane,.hdr,.dock').forEach(c => { if (!c.contains(el) && c !== el) c.inert = true; }); el.inert = false; }
-}
-function untrap() {
-  [...document.body.children].forEach(c => { c.inert = false; });
-  $$('.pane,.hdr,.dock').forEach(c => { c.inert = false; });
-  trapEl = null;
-  if (mqPhone.matches) go(view, false);
-  lastFocus?.focus?.();
-}
+/* برگه‌ها و کشوی کنار: layer.js */
+let layer = null;
+const layerMod = lazy(() => import('./layer.js').then(m => { m.init(ui); return (layer = m); }));
+const openSheet = id => layerMod().then(m => m.openSheet(id));
+const closeSheet = () => layer?.closeSheet();
+$('#tbSide').onclick = () => layerMod().then(m => m.openSide());
 document.addEventListener('keydown', e => {
-  if (trapEl && e.key === 'Tab') {
-    const f = focusables(trapEl);
-    if (!f.length) return;
-    const a = f[0], b = f.at(-1);
-    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus(); }
-    else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
-  }
+  if (ui.trapped) return;
   if (e.key === 'Escape') {
-    if (trapEl) { trapClose(); return; }
-    if (state === 'think') { stopThink(); return; }
-    if (state === 'answer') { dropAll(); return; }
+    if (state === 'think') { askApi?.stopThink(); return; }
+    if (state === 'answer') { trayMod().then(m => m.dropAll()); return; }
     if (view !== 1) go(1);
   }
-  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
-  if (!typing && !trapEl) {
+  if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
     if (e.key === '/') { e.preventDefault(); q.focus(); }
     if (mqPhone.matches && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('[role=tablist]')) go(view + (e.key === 'ArrowRight' ? 1 : -1));
   }
 });
-let sheetOpen = null;
-function openSheet(id) {
-  const sh = $(id);
-  sheetOpen = sh;
-  sh.style.visibility = 'visible';
-  $('#scrim').classList.add('on');
-  anim(sh, [{ transform: 'translate(-50%,105%)' }, { transform: 'translate(-50%,0)' }], 'sheet');
-  trap(sh, closeSheet);
-}
-function closeSheet() {
-  const sh = sheetOpen;
-  if (!sh) return;
-  sheetOpen = null;
-  $('#scrim').classList.remove('on');
-  anim(sh, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,105%)' }], 'sheet').finished.then(() => { if (sheetOpen !== sh) sh.style.visibility = 'hidden'; });
-  untrap();
-}
-$$('[data-close]').forEach(b => { b.onclick = closeSheet; });
-$('#scrim').onclick = () => { if (sheetOpen) closeSheet(); else closeSide(); };
 
-/* اشتراک: پیوند # و QR، بی‌سرور */
-const QR_MODULE = 2.5, QR_MIN = 145;
-let link = '';
-$('#shareBtn').onclick = async () => {
-  $('#copy').textContent = 'کپی پیوند';
-  openSheet('#shShare');
-  const [sync, share] = await syncMod();
-  link = await sync.shareLink(S, location.origin + location.pathname, Date.now());
-  $('#link').textContent = link;
-  const m = await share.qr(link);
-  const box = $('#qr');
-  box.hidden = !m;
-  if (!m) return;
-  const n = m.length, c = Math.max(QR_MODULE, QR_MIN / n);
-  let d = '';
-  m.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x * c} ${y * c}h${c}v${c}h-${c}z`; }));
-  box.innerHTML = `<svg width="${n * c}" height="${n * c}" viewBox="0 0 ${n * c} ${n * c}"><path d="${d}" fill="#1F2421"/></svg>`;
-};
-$('#copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(link); $('#copy').textContent = 'کپی شد'; } catch { $('#copy').textContent = 'کپی نشد'; }
-};
-$('#natShare').onclick = () => { if (navigator.share) navigator.share({ title: 'فهرست خرید', url: link }).catch(() => {}); else $('#copy').click(); };
-
-async function openLink() {
-  if (!location.hash.startsWith('#s=')) return;
-  const fragment = location.hash;
-  history.replaceState(null, '', location.pathname + location.search);
-  const [sync] = await syncMod();
-  const got = await sync.readShare(S, fragment, Date.now());
-  if (!got) return toast('این پیوند خوانا نیست');
-  if (got.stale) return toast('پیوند قدیمی‌تر از ۹۰ روز است؛ ادغام نشد');
-  const { added, changed, removed } = got.summary;
-  if (!added.length && !changed.length && !removed.length) return toast('فهرست‌ها یکی‌اند');
-  showMerge(got.payload, got.summary, sync);
-}
+/* اشتراک، پیوند باز‌شده و برگهٔ قلم: فقط هنگام نیاز */
+$('#shareBtn').onclick = () => { openSheet('#shShare'); sheetsMod().then(m => m.share(ui)); };
+const openLink = () => { if (location.hash.startsWith('#s=')) sheetsMod().then(m => m.openLink(ui)); };
 addEventListener('hashchange', openLink);
-
-/* محل هر قلم، تکرار، قیمت، جای سفارشی */
-let plTarget = null;
-const USUAL = [[1, 'هر روز'], [3, 'هر ۳ روز'], [7, 'هفته‌ای'], [14, 'دو هفته‌ای'], [30, 'ماهی']];
-const RULE_NOTE = { norm: 'وقتش برسد پیشنهاد می‌کنم.', always: 'وقتش برسد خودم اضافه می‌کنم و خبر می‌دهم؛ برگرداندنی است.', never: 'دیگر پیشنهادش نمی‌کنم.' };
-function openPlace(it) {
-  plTarget = it;
-  const rec = S.items[it.key];
-  $('#plItem').textContent = `«${it.name}» را از کجا می‌خری؟ انتخابت برای دفعه‌های بعد می‌ماند.`;
-  $('#plChips').innerHTML = store.allPlaces(S).map(p => `<button class="chip" data-p="${p.id}" aria-pressed="${p.id === it.place}">${sym(p.sym)}${esc(p.name)}</button>`).join('');
-  $$('#plChips .chip').forEach(c => {
-    c.onclick = () => {
-      act('place', s => store.setPlace(s, it.key, c.dataset.p));
-      renderList([it.id]);
-      closeSheet();
-    };
-  });
-  $('#rpChips').innerHTML = [['norm', 'عادی'], ['always', 'همیشه'], ['never', 'هیچ‌وقت']].map(([k, l]) => `<button class="chip" data-r="${k}" aria-pressed="${(rec.rule || 'norm') === k}">${l}</button>`).join('');
-  $$('#rpChips .chip').forEach(c => {
-    c.onclick = () => {
-      const r = c.dataset.r;
-      const { r: res } = act('rule', s => store.setRule(s, it.key, r === 'norm' ? null : r));
-      $$('#rpChips .chip').forEach(x => x.setAttribute('aria-pressed', x === c));
-      $('#rpNote').textContent = res.ask ? 'معمولاً هر چند وقت؟' : RULE_NOTE[r];
-      askUsual(res.ask);
-      renderDue();
-    };
-  });
-  $('#rpNote').textContent = '';
-  askUsual(false);
-  const last = rec.prices?.at(-1);
-  $('#prL').textContent = `قیمت هر ${rec.unit}`;
-  $('#prIn').value = '';
-  $('#prIn').placeholder = last ? `قیمت هر ${last.u}؛ آخرین: ${fa(last.v.toLocaleString('en-US'))}` : `قیمت هر ${rec.unit}، مثلاً ۸۵ هزار`;
-  openSheet('#shPlace');
-}
-function askUsual(on) {
-  const box = $('#rpAsk');
-  box.hidden = !on;
-  box.innerHTML = on ? USUAL.map(([d, l]) => `<button class="chip" data-d="${d}">${l}</button>`).join('') : '';
-  $$('#rpAsk .chip').forEach(c => {
-    c.onclick = () => {
-      act('usual', s => store.setUsual(s, plTarget.key, +c.dataset.d));
-      $('#rpNote').textContent = RULE_NOTE.always;
-      askUsual(false);
-      runAuto();
-    };
-  });
-}
-$('#prForm').onsubmit = e => {
-  e.preventDefault();
-  const { r, id } = act('price', s => store.price(s, plTarget.key, $('#prIn').value, undefined, Date.now()));
-  if (!r) { $('#rpNote').textContent = 'قیمت را نفهمیدم؛ مثلاً «۸۵ هزار»'; return; }
-  closeSheet();
-  refreshSide();
-  toast(r.warn ? `هشدار: ${plTarget.name} ${fa(r.warn.pct)}٪ گران‌تر از دفعهٔ قبل` : 'قیمت ثبت شد', id);
-};
-$('#plNew').onsubmit = e => {
-  e.preventDefault();
-  const v = $('#plIn').value.trim();
-  if (!v) return;
-  const { r } = act('place', s => {
-    const p = store.addPlace(s, v);
-    if (p) store.setPlace(s, plTarget.key, p.id);
-    return p;
-  });
-  if (!r) { $('#rpNote').textContent = 'این جا هست یا نامش بلند است.'; return; }
-  $('#plIn').value = '';
-  renderList([plTarget.id]);
-  closeSheet();
-};
 
 /* دَم: حالت‌ها */
 let state = 'idle';
 const SH = { L: new Spring(0.12, 'state'), K: new Spring(0, 'state'), A: new Spring(0, 'state'), amp: new Spring(0, 'amp'), cx: new Spring(0, 'pool'), cy: new Spring(0, 'pool'), S: new Spring(90, 'pool'), glow: new Spring(0, 'amp') };
-let CW = 0, CH = 0, drops = [];
+let CW = 0, CH = 0;
 const core = $('#pCore'), voice = $('#voice'), und = $('#und'), tray = $('#tray'), q = $('#q');
 function dockTop() {
   const d = $('#dock').getBoundingClientRect(), c = core.getBoundingClientRect();
@@ -472,6 +263,8 @@ function poolTarget() {
   CW = core.clientWidth;
   CH = core.clientHeight;
   const avail = Math.min(CH, dockTop().y);
+  // Landscape phone: دَم small in its own side column, the tray in the other.
+  if (app.classList.contains('land')) { const s = Math.min(CW * 0.07, avail * 0.16); return { x: CW * 0.82, y: Math.max(s * 1.6 + 8, avail * 0.3), S: s }; }
   const big = Math.min(CW * 0.27, avail * 0.2, 170);
   if (state === 'answer' || state === 'week') {
     let s = Math.min(big * 0.58, mqPhone.matches ? 66 : 86);
@@ -487,8 +280,9 @@ function layoutCore(snap) {
   const top = t.y + t.S * 1.45 + 10;
   voice.style.top = top + 'px';
   und.style.top = top + 'px';
-  const mw = Math.min(560, CW - 40), tt = t.y + t.S * 1.3 + 14;
-  Object.assign(tray.style, { top: tt + 'px', width: mw + 'px', left: (CW - mw) / 2 + 'px', right: 'auto', maxHeight: dockTop().y - tt - 8 + 'px', overflowY: 'auto' });
+  const land = app.classList.contains('land');
+  const mw = land ? CW * 0.64 - 24 : Math.min(560, CW - 40), tt = land ? 8 : t.y + t.S * 1.3 + 14;
+  Object.assign(tray.style, { top: tt + 'px', width: mw + 'px', left: (land ? 12 : (CW - mw) / 2) + 'px', right: 'auto', maxHeight: dockTop().y - tt - 8 + 'px' });
   placeDue();
 }
 function setState(s) {
@@ -512,7 +306,7 @@ function pulse(v) {
 const dueList = () => suggestions(store.suggestable(S), { now: Date.now(), inList: new Set(S.list.map(r => r.key)) })
   .map(d => {
     const left = Math.round(d.M - d.days);
-    return { key: d.name, n: nameOf(d.name), when: left <= 0 ? 'امروز' : left === 1 ? 'فردا' : `${fa(left)} روز دیگر`, why: `${fa(Math.round(d.days))} روز گذشته؛ معمولاً هر ${fa(round(d.M, 1))} روز` };
+    return { key: d.name, n: nameOf(d.name), M: d.M, when: left <= 0 ? 'امروز' : left === 1 ? 'فردا' : `${fa(left)} روز دیگر`, why: `${fa(Math.round(d.days))} روز گذشته؛ معمولاً هر ${fa(round(d.M, 1))} روز`, reason: `هر ${fa(Math.round(d.M))} روز می‌خری` };
   });
 
 function idleVoice() {
@@ -532,18 +326,17 @@ function renderDue() {
   const box = $('#due');
   if (!mqPhone.matches) { box.innerHTML = ''; return; }
   const items = dueList().slice(0, innerHeight < 700 ? 2 : 3);
-  box.innerHTML = items.map((d, i) => `<button type="button" data-due="${esc(d.key)}" aria-label="افزودن ${esc(d.n)}؛ ${d.why}" style="animation-delay:${RM ? 0 : 220 + i * 180}ms"><span class="dot" aria-hidden="true" style="animation-delay:${i * 1.3}s"></span><span>${esc(d.n)}<i>، ${d.when}</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`).join('');
-  $$('#due button').forEach(b => {
-    b.onclick = () => {
-      b.classList.add('off');
-      addRows([], b, { kind: 'suggest', suggestion: b.dataset.due });
-      setTimeout(() => {
-        const nx = b.nextElementSibling || b.previousElementSibling;
-        b.remove();
-        placeDue();
-        if (document.activeElement === document.body && nx) nx.focus();
-      }, RM ? 0 : 230);
+  box.innerHTML = items.map((d, i) => `<div class="due-p" role="group" aria-label="${esc(d.n)}، ${d.when}" style="animation-delay:${RM ? 0 : 220 + i * 180}ms"><button type="button" data-due="${esc(d.key)}" aria-label="افزودن ${esc(d.n)}؛ ${d.why}"><span class="dot" aria-hidden="true" style="animation-delay:${i * 1.3}s"></span><span>${esc(d.n)}<i>، ${d.when}</i><small>${d.reason}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="x" data-dismiss="${esc(d.key)}" aria-label="فعلاً نه: ${esc(d.n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+  $$('#due .due-p').forEach((p, i) => {
+    const main = p.querySelector('[data-due]');
+    main.onclick = () => {
+      p.classList.add('off');
+      addRows([], main, { kind: 'suggest', suggestion: main.dataset.due });
+      setTimeout(() => { const nx = (p.nextElementSibling || p.previousElementSibling)?.querySelector('[data-due]'); p.remove(); placeDue(); if (document.activeElement === document.body && nx) nx.focus(); }, RM ? 0 : 230);
     };
+    const no = () => import('./due.js').then(m => m.notNow(ui, p, items[i]));
+    p.querySelector('.x').onclick = no;
+    main.onkeydown = e => { if (e.key === 'Delete') { e.preventDefault(); no(); } };
   });
   placeDue();
 }
@@ -560,15 +353,16 @@ function textBox() {
   const r = range.getBoundingClientRect(), c = core.getBoundingClientRect();
   return { l: r.left - c.left, r: r.right - c.left, t: r.top - c.top, b: r.bottom - c.top };
 }
-function placeDue() {
-  const bs = $$('#due button:not(.off)');
+function placeDue(move) {
+  const bs = $$('#due .due-p:not(.off,.x-out)');
   if (!bs.length) return;
   const t = poolTarget(), floor = dockTop().y - DUE_EDGE;
   const text = textBox();
+  bs.forEach(b => { b.hidden = false; });
   const size = bs.map(b => ({ w: b.offsetWidth || 110, h: b.offsetHeight || 44 }));
   const layout = (n, rot) => size.slice(0, n).map(({ w, h }, i) => {
     const a = (rot + (i * 360) / n) * (Math.PI / 180), dx = Math.cos(a), dy = Math.sin(a);
-    const d = t.S * 1.05 + Math.abs(dx) * w / 2 + Math.abs(dy) * h / 2;
+    const d = t.S * 1.3 + Math.abs(dx) * w / 2 + Math.abs(dy) * h / 2;
     const x = Math.max(DUE_EDGE + w / 2, Math.min(CW - DUE_EDGE - w / 2, t.x + dx * d)), y = t.y + dy * d;
     return { x, y, l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
   });
@@ -585,203 +379,33 @@ function placeDue() {
   bs.forEach((b, i) => {
     const p = best?.[i];
     b.hidden = !p;
-    if (p) { b.style.left = p.x + 'px'; b.style.top = p.y + 'px'; }
+    if (!p) return;
+    const ox = parseFloat(b.style.left), oy = parseFloat(b.style.top);
+    b.style.left = p.x + 'px';
+    b.style.top = p.y + 'px';
+    if (move && !RM && ox) anim(b, [{ transform: `translate(calc(-50% + ${ox - p.x}px),calc(-50% + ${oy - p.y}px))` }, { transform: 'translate(-50%,-50%)' }], 'pane', { fill: 'none' });
   });
 }
 
-/* زبان طبیعی */
-let P_ = null;
-const understand = () => (P_ && q.value.trim() ? cardOf(P_.understand(S, q.value)) : null);
-const cardOf = r => (r.rows.length || r.dishes.length || r.unclear.length ? r : null);
-function sendLabel(r) {
-  const b = $('#send');
-  if (r && !r.dishes.length && !r.unclear.length && r.rows.length) {
-    b.classList.add('pill');
-    b.textContent = `افزودن ${r.rows.length > 1 ? fa(r.rows.length) + ' قلم' : ''}`.trim();
-    b.setAttribute('aria-label', `افزودن ${r.rows.map(i => i.name).join(' و ')}`);
-  } else {
-    b.classList.remove('pill');
-    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-    b.setAttribute('aria-label', r?.dishes.length ? 'ببین چه لازم است' : 'بفرست');
-  }
-}
-function showUnderstanding(r) {
-  sendLabel(r);
-  voice.style.opacity = 0;
-  if (!r) { und.innerHTML = ''; voice.style.opacity = 1; return; }
-  und.innerHTML = [
-    ...r.dishes.map(d => `<span class="tok meal">${esc(d.dish)} برای ${fa(d.people)} نفر${d.assumed ? '؟' : ''} <i>← ${fa(d.rows.length)} قلم</i></span>`),
-    ...r.rows.map(i => `<span class="tok${i.known ? '' : ' unk'}">${esc(i.name)} <i>${fa(i.qty)} ${i.unit}${i.known ? '' : '، ناشناخته'}</i></span>`),
-    ...r.unclear.map(u => `<span class="tok unk">${esc(u)} <i>؟</i></span>`),
-  ].join('');
-}
-const loadParse = () => parseMod().then(m => { P_ = m; });
-q.addEventListener('focus', () => {
-  loadParse().then(() => { if (document.activeElement === q) showUnderstanding(understand()); });
-  if (state === 'idle') setState('listen');
-});
-q.addEventListener('blur', () => { setTimeout(() => { if (state === 'listen' && !q.value.trim() && !micOn) { setState('idle'); idleVoice(); } }, 120); });
-q.addEventListener('input', () => {
-  $('#send').disabled = !q.value.trim();
-  if (state !== 'listen') setState('listen');
-  SH.amp.v += 5;
-  wake();
-  if (P_) showUnderstanding(understand());
-  else loadParse().then(() => showUnderstanding(understand()));
-});
-$('#ask').onsubmit = async e => {
-  e.preventDefault();
-  await loadParse();
-  const r = understand();
-  if (r) submit(r);
-};
-
-// صدا: فقط اگر تشخیص فارسی هست؛ متن را در ورودی می‌گذارد و هرگز خودش نمی‌فرستد
+/* زبان طبیعی و صدا: ask.js */
 const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 const hideMic = () => { $('#mic').hidden = true; };
 if (!SR) hideMic();
 else SR.available?.({ langs: ['fa-IR'], processLocally: false }).then(a => { if (a === 'unavailable') hideMic(); }).catch(() => {});
-let micOn = false, stopMic = null;
-function micOff() {
-  micOn = false;
-  $('#mic').setAttribute('aria-pressed', 'false');
-  SH.amp.t = 0;
-  stopMic?.();
-  stopMic = null;
-}
-$('#mic').onclick = async () => {
-  if (micOn) return micOff();
-  micOn = true;
-  $('#mic').setAttribute('aria-pressed', 'true');
-  setState('listen');
-  loadParse();
-  const { listen } = await voiceMod();
-  stopMic = listen({
-    onText: text => { q.value = text; $('#send').disabled = !text.trim(); showUnderstanding(understand()); },
-    onEnd: () => { if (micOn) micOff(); },
-    onUnsupported: () => { micOff(); hideMic(); toast('تشخیص گفتار فارسی روی این مرورگر نیست'); },
-  });
-  wake();
+let askApi = null;
+const askMod = lazy(() => import('./ask.js').then(m => { m.init(ui); return (ui.ask = askApi = m); }));
+const wakeAsk = e => {
+  q.removeEventListener('focus', wakeAsk);
+  q.removeEventListener('input', wakeAsk);
+  askMod().then(m => m.replay(e.type));
 };
+q.addEventListener('focus', wakeAsk);
+q.addEventListener('input', wakeAsk);
+$('#ask').onsubmit = e => { e.preventDefault(); askMod().then(m => m.send()); };
+$('#mic').onclick = () => askMod().then(m => m.mic());
 
-let thinkTimer = null;
-function submit(r) {
-  micOff();
-  if (r.unclear.length) {
-    voice.innerHTML = `<p>${esc(r.ask)}</p>`;
-    voice.style.opacity = 1;
-    announce(r.ask);
-    return;
-  }
-  if (r.dishes.length) {
-    const d = r.dishes[0];
-    setState('think');
-    und.innerHTML = '';
-    voice.innerHTML = `<p>دارم مواد ${esc(d.dish)} را برای ${fa(d.people)} نفر حساب می‌کنم<span class="sub">از دستورهای ذخیره‌شده؛ چیزی بی‌اجازه اضافه نمی‌شود.</span></p><div class="acts"><button class="b-ghost" id="stopBtn">بس کن</button></div>`;
-    voice.style.opacity = 1;
-    $('#stopBtn').onclick = stopThink;
-    thinkTimer = setTimeout(() => answer(r), RM ? 0 : THINK_MS);
-    return;
-  }
-  addRows(r.rows, $('#ask'), { source: 'text' });
-  q.value = '';
-  $('#send').disabled = true;
-  sendLabel(null);
-  q.blur();
-  setState('idle');
-  idleVoice();
-}
-function stopThink() {
-  clearTimeout(thinkTimer);
-  setState('listen');
-  showUnderstanding(understand());
-  q.focus();
-}
-
-/* پاسخ: قطره‌ها از دل دَم جدا می‌شوند و هر کدام یک قلم می‌شود */
-let proposal = [], onAccept = null;
-function openTray(title, meta, items, label, accept, editable) {
-  $('#trayH').textContent = title;
-  $('#trayMeta').textContent = meta;
-  $('#prop').replaceChildren(...items);
-  $('#editAll').hidden = !editable;
-  onAccept = accept;
-  $('#addAll').innerHTML = label;
-  $('#toast').classList.remove('on');
-  voice.style.opacity = 0;
-  und.innerHTML = '';
-  tray.classList.add('on');
-  setState('answer');
-  setTimeout(emerge, RM ? 0 : 260);
-}
-function answer(r) {
-  const inList = new Set(S.list.map(x => x.key));
-  proposal = [...r.dishes.flatMap(d => d.rows), ...r.rows].map(p => ({ ...p, on: p.checked }));
-  const d = r.dishes[0];
-  const un = proposal.filter(p => p.pantry).length;
-  const skipped = r.dishes.flatMap(x => x.skipped ?? []);
-  const meta = (d.assumed ? 'نفرات را نگفتی؛ ۴ نفر حساب کردم. ' : `چرا: دستور ۴‌نفره${d.people !== 4 ? '، ضرب در ' + fa(round(d.people / 4, 2)) : ''}. `)
-    + (un ? `${fa(un)} مورد انباری است؛ تیک نزدم.` : '') + (skipped.length ? ` ${skipped.join('، ')} را نیاوردم چون «هیچ‌وقت» زدی.` : '');
-  const lis = proposal.map(p => {
-    const li = document.createElement('li');
-    if (p.pantry) li.className = 'unsure';
-    li.innerHTML = `<button class="tg" role="checkbox" aria-checked="${p.on}" aria-label="${esc(p.name)}">${CK}</button><div class="nm">${esc(p.name)}${p.pantry ? '<small>شاید داری؛ تیک نزدم.</small>' : inList.has(p.key) ? '<small>در فهرستت هست؛ با آن یکی می‌شود.</small>' : ''}</div><span class="qt num"><span class="qv">${fa(p.qty)}</span><input class="qe" inputmode="decimal" aria-label="مقدار ${esc(p.name)}" value="${fa(p.qty)}"> ${p.unit}</span>`;
-    li.querySelector('.qe').oninput = e => { const v = +toLatin(e.target.value); if (v > 0) { p.qty = v; li.querySelector('.qv').textContent = fa(v); } };
-    li.querySelector('.tg').onclick = e => { p.on = !p.on; e.currentTarget.setAttribute('aria-checked', p.on); countBtn(); };
-    return li;
-  });
-  openTray(r.dishes.map(x => `${x.dish} برای ${fa(x.people)} نفر`).join(' و '), meta, lis, '', () => addRows(proposal.filter(p => p.on), $('#addAll'), { source: 'dish' }), true);
-  countBtn();
-  announce(`${fa(proposal.length)} قلم برای ${d.dish} پیشنهاد شد. ${un ? fa(un) + ' مورد نامطمئن تیک نخورده.' : ''}`);
-}
-function showMerge(payload, { added, changed, removed }, sync) {
-  const line = (name, note) => {
-    const li = document.createElement('li');
-    li.innerHTML = `<div class="nm">${esc(name)}<small>${note}</small></div>`;
-    return li;
-  };
-  const lis = [
-    ...added.map(a => line(a.name, `تازه: ${qtyText(a.qs)}`)),
-    ...changed.map(c => line(c.name, `${qtyText(c.from)} ← ${qtyText(c.to)}`)),
-    ...removed.map(r => line(r.name, r.bought ? 'آن‌جا خریده شد' : 'آن‌جا حذف شد')),
-  ];
-  proposal = [];
-  openTray('فهرست مشترک', `${fa(added.length)} تازه، ${fa(changed.length)} تغییر، ${fa(removed.length)} حذف. هم‌زمان نیست؛ یک‌جا ادغام می‌شود.`, lis, 'ادغام', () => {
-    const before = positions();
-    const { id } = act('share', s => sync.applyShare(s, payload));
-    renderList(added.map(a => S.list.find(r => r.key === a.key)?.id));
-    flip(before);
-    pulse(1);
-    toast('فهرست‌ها ادغام شد', id);
-    refreshSide();
-  }, false);
-  announce(`فهرست مشترک: ${fa(lis.length)} تغییر. برای ادغام تأیید کن.`);
-}
-function countBtn() {
-  const n = proposal.filter(p => p.on).length;
-  $('#addAll').disabled = !n;
-  $('#addAll').innerHTML = `${PLUS}افزودن ${fa(n)} قلم`;
-}
-function emerge() {
-  const lis = [...$('#prop').children];
-  if (RM || !glOK) {
-    lis.forEach((li, i) => { li.classList.add('in'); if (!RM) li.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: i * 60, fill: 'backwards' }); });
-    return;
-  }
-  const c = core.getBoundingClientRect();
-  drops = [];
-  lis.slice(0, 8).forEach((li, i) => {
-    const r = (li.querySelector('.tg span') ?? li.querySelector('.nm')).getBoundingClientRect();
-    const tx = r.left + r.width / 2 - c.left, ty = r.top + r.height / 2 - c.top;
-    const ang = Math.atan2(ty - SH.cy.p, tx - SH.cx.p);
-    const sx = SH.cx.p + Math.cos(ang) * SH.S.p * 0.55, sy = SH.cy.p + Math.sin(ang) * SH.S.p * 0.55;
-    drops.push({ li, x: new Spring(sx, 'drop'), y: new Spring(sy, 'drop'), r: new Spring(0, 'grow'), tx, ty, at: performance.now() + i * 90, phase: 0 });
-  });
-  lis.slice(8).forEach(li => li.classList.add('in'));
-  wake();
-}
 function stepDrops(now, dt) {
-  drops.forEach(d => {
+  ui.drops.forEach(d => {
     if (now < d.at) return;
     if (d.phase === 0) { d.phase = 1; d.r.t = 11; d.x.t = d.tx; d.y.t = d.ty; }
     d.x.step(dt); d.y.step(dt); d.r.step(dt);
@@ -792,54 +416,7 @@ function stepDrops(now, dt) {
       d.li.animate([{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' });
     }
   });
-  drops = drops.filter(d => !(d.phase === 2 && d.r.p < 0.3));
-}
-$('#addAll').onclick = () => { onAccept?.(); closeTray(); };
-$('#dropAll').onclick = () => dropAll();
-$('#editAll').onclick = e => {
-  const on = tray.classList.toggle('edit');
-  e.currentTarget.textContent = on ? 'تمام' : 'ویرایش';
-  if (on) tray.querySelector('.qe')?.focus();
-};
-function dropAll() { closeTray(); toast('باشد، چیزی اضافه نشد'); }
-function closeTray() {
-  tray.classList.remove('on', 'edit');
-  $('#editAll').textContent = 'ویرایش';
-  drops = [];
-  onAccept = null;
-  q.value = '';
-  $('#send').disabled = true;
-  sendLabel(null);
-  setState('idle');
-  idleVoice();
-}
-
-/* جرقه به سمت فهرست */
-function flyTo(fromEl, n) {
-  if (RM || !fromEl) return;
-  const f = fromEl.getBoundingClientRect(), tgt = (mqPhone.matches ? $('#pgList') : $('#listH')).getBoundingClientRect();
-  for (let i = 0; i < Math.min(n, 6); i++) {
-    const el = document.createElement('div');
-    el.className = 'spark';
-    document.body.appendChild(el);
-    const x = new Spring(f.left + f.width / 2 + (i - n / 2) * 8, 'fly'), y = new Spring(f.top + f.height / 2, 'fly');
-    x.t = tgt.left + tgt.width / 2;
-    y.t = tgt.top + tgt.height / 2;
-    y.v = -500 - i * 60;
-    let last = performance.now();
-    const st = last + i * 60;
-    const step = now => {
-      const dt = Math.min(32, now - last) / 1000;
-      last = now;
-      if (now > st) { x.step(dt); y.step(dt); }
-      el.style.transform = `translate(${x.p}px,${y.p}px)`;
-      if (Math.abs(x.p - x.t) < 2 && Math.abs(y.p - y.t) < 2) {
-        el.remove();
-        (mqPhone.matches ? $('#pgCnt') : $('#listCnt')).animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 300 });
-      } else requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
+  ui.drops = ui.drops.filter(d => !(d.phase === 2 && d.r.p < 0.3));
 }
 const live = document.createElement('div');
 live.className = 'sr';
@@ -858,7 +435,7 @@ function sizeGL() { if (!glOK) return; if (!Q) Q = mqPhone.matches ? 0.6 : 0.75;
 function draw(t) {
   if (glOK) {
     const di = dockTop();
-    W.draw({ t: RM ? 14 : t, cssWidth: core.clientWidth, cx: SH.cx.p, cy: SH.cy.p, S: SH.S.p, L: SH.L.p, K: SH.K.p, A: SH.A.p, amp: Math.min(1.5, Math.abs(SH.amp.p)), glow: SH.glow.p, ix: di.x, iy: di.y + 20, list: drops });
+    W.draw({ t: RM ? 14 : t, cssWidth: core.clientWidth, cx: SH.cx.p, cy: SH.cy.p, S: SH.S.p, L: SH.L.p, K: SH.K.p, A: SH.A.p, amp: Math.min(1.5, Math.abs(SH.amp.p)), glow: SH.glow.p, ix: di.x, iy: di.y + 20, list: ui.drops });
   } else {
     const fb = $('#fb'), s = SH.S.p * (1 + 0.04 * SH.glow.p), w = s * 2.3, h = s * 2;
     Object.assign(fb.style, { left: SH.cx.p - w / 2 + 'px', top: SH.cy.p - h / 2 + 'px', width: w + 'px', height: h + 'px' });
@@ -878,17 +455,26 @@ function frame(now) {
     if (acc.reduce((x, y) => x + y) / acc.length > SLOW_MS && Q > Q_MIN + 0.02) { Q = Math.max(Q_MIN, Q * Q_STEP); sizeGL(); acc = []; }
   }
   for (const k in SH) SH[k].step(dt);
-  if (micOn) SH.amp.p = 0.6 + 0.5 * Math.abs(Math.sin(now / 170)) * Math.abs(Math.sin(now / 530));
+  if (ui.micOn) SH.amp.p = 0.6 + 0.5 * Math.abs(Math.sin(now / 170)) * Math.abs(Math.sin(now / 530));
   stepDrops(now, dt);
   if (mqPhone.matches) { trackX.step(dt); $('#track').style.transform = `translateX(${(trackX.p * 100) / 3}%)`; }
   const coreVisible = !mqPhone.matches || Math.abs(trackX.p + 1) < 0.98;
-  const calm = state === 'idle' && !drops.length && SH.glow.p < 0.02 && Math.abs(SH.amp.p) < 0.02;
+  const calm = state === 'idle' && !ui.drops.length && SH.glow.p < 0.02 && Math.abs(SH.amp.p) < 0.02;
   if (coreVisible && !(calm && skip++ % 2)) draw((now - t0) / 1000);
-  const moving = drops.length || !trackX.rest || Object.values(SH).some(s => !s.rest);
-  if (document.hidden || (RM && !moving && !micOn) || (!coreVisible && trackX.rest)) { running = false; return; }
+  const moving = ui.drops.length || !trackX.rest || Object.values(SH).some(s => !s.rest);
+  if (document.hidden || (RM && !moving && !ui.micOn) || (!coreVisible && trackX.rest)) { running = false; return; }
   requestAnimationFrame(frame);
 }
 function wake() { if (!running && !document.hidden) { running = true; lastT = performance.now(); acc = []; requestAnimationFrame(frame); } }
+
+const ui = {
+  get S() { return S; },
+  get state() { return state; },
+  get view() { return view; },
+  get glOK() { return glOK; },
+  micOn: false, trapped: false, sideOpen: false, drops: [], ask: null, RM, SH, q, voice, und, core, tray, mqPhone,
+  act, toast, announce, renderList, refreshSide, positions, flip, pulse, addRows, openSheet, closeSheet, runAuto, renderDue, placeDue, poolTarget, dueList, trackX, loadListx: () => listxMod(), get listx() { return listx; }, go, reveal, renderAll, setState, wake, idleVoice,
+};
 
 function renderAll() {
   renderList();
@@ -898,11 +484,13 @@ function renderAll() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { runAuto(); renderAll(); wake(); } });
 addEventListener('storage', () => { S = store.load(); renderAll(); });
 function onResize() {
+  app.classList.toggle('land', innerHeight < 480 && innerWidth > innerHeight);
   sizeGL();
   layoutCore(true);
   if (mqPhone.matches) trackX.p = trackX.t = -view;
   else { $('#track').style.transform = ''; ['#pSide', '#pCore', '#pList'].forEach(s => { $(s).inert = false; }); }
   go(view, false);
+  reveal();
   renderDue();
   wake();
 }
@@ -912,7 +500,6 @@ renderList();
 idleVoice();
 onResize();
 setState('idle');
-refreshSide();
 openLink();
 document.fonts?.ready.then(placeDue);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
