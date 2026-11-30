@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { budgetState, cost, estimate, jalali, setPrice, spendByMonth } from '../src/money.js';
-import { add, blank, check, price, setBudget } from '../src/store.js';
+import { PROJECT_MIN_PRICED, budgetState, cost, estimate, jalali, monthLength, price, projectMonth, setBudget, setPrice, spendByMonth } from '../src/money.js';
+import { add, blank, check } from '../src/store.js';
 
 const T = new Date(2026, 9, 1, 12).getTime();
 const DAY = 864e5;
@@ -92,4 +92,19 @@ test('budget lines at 80% and 100%; no budget, no state', () => {
   assert.equal(s.budget, 4500000);
   setBudget(s, 0);
   assert.equal(s.budget, null);
+});
+
+test('Jalali month length: 31 in the first half, 30 after, Esfand 29 or 30 in a leap year', () => {
+  const at = d => Date.parse(`${d}T09:00:00Z`);
+  assert.equal(monthLength(at('2026-03-21')), 31);
+  assert.equal(monthLength(at('2026-11-30')), 30);
+  assert.equal(monthLength(at('2026-02-20')), 29);
+  assert.equal(monthLength(at('2025-03-20')), 30);
+});
+
+test('the current month is projected from its pace only with enough data', () => {
+  const day9 = Date.parse('2026-11-30T09:00:00Z');
+  assert.equal(projectMonth({ total: 900000, priced: 3 }, day9), 3000000);
+  assert.equal(projectMonth({ total: 900000, priced: PROJECT_MIN_PRICED - 1 }, day9), null);
+  assert.equal(projectMonth({ total: 900000, priced: 5 }, Date.parse('2026-11-26T09:00:00Z')), null);
 });

@@ -1,10 +1,11 @@
 import { round } from './num.js';
+import { parsePrice } from './amount.js';
+import { priceOf } from './store.js';
 
 export const WARN_RISE = 15;
 export const BUDGET_LINES = [80, 100];
 const PRICES_KEPT = 12;
-
-export const priceOf = rec => rec?.prices?.at(-1) ?? null;
+const DAY = 864e5;
 
 // Records a per-unit price. Warns once, here, when it is at least 15% above the previous price in the same unit.
 export function setPrice(rec, v, unit, now) {
@@ -66,4 +67,35 @@ export function budgetState(spent, budget) {
   if (!(budget > 0)) return null;
   const pct = Math.round((spent / budget) * 100);
   return { pct, line: BUDGET_LINES.findLast(l => pct >= l) ?? 0 };
+}
+
+// Price per unit (the item's unit unless given): a number or text such as «۸۵ هزار». Past purchases keep theirs.
+export function price(s, key, input, unit, now) {
+  const v = typeof input === 'number' ? input : parsePrice(input);
+  if (!(v > 0)) return null;
+  const { rec, warn } = setPrice(s.items[key], v, unit ?? s.items[key].unit, now);
+  s.items[key] = rec;
+  return { v, warn };
+}
+
+export function setBudget(s, toman) {
+  s.budget = toman > 0 ? Math.round(toman) : null;
+}
+
+// The current month's pace carried to its last day, once there is enough of it to go on:
+// at least PROJECT_MIN_DAYS days in and PROJECT_MIN_PRICED priced purchases; otherwise null («تا امروز»).
+export const PROJECT_MIN_DAYS = 7;
+export const PROJECT_MIN_PRICED = 3;
+
+export function monthLength(now) {
+  const { m, d } = jalali(now);
+  let left = 0;
+  while (jalali(now + (left + 1) * DAY).m === m) left++;
+  return d + left;
+}
+
+export function projectMonth(cur, now) {
+  const { d } = jalali(now);
+  if (d < PROJECT_MIN_DAYS || cur.priced < PROJECT_MIN_PRICED) return null;
+  return Math.round((cur.total / d) * monthLength(now));
 }

@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UNDO_LIMIT, diff, revert } from '../src/undo.js';
-import { act, add, applyCard, blank, check, price, rejectSuggestion, setBudget, undo } from '../src/store.js';
+import { act, add, applyCard, blank, check, rejectSuggestion, undo } from '../src/store.js';
+import { price, setBudget } from '../src/money.js';
 import { parse } from '../src/parse.js';
 
 const T = Date.UTC(2026, 0, 1);
 const DAY = 864e5;
-// Ids and the clock only move forward, stamps and tombstones are sharing metadata, cardsUndone is the metric itself.
-const strip = ({ undo, clock, tombs, nid, ...rest }) => ({ ...rest, list: rest.list.map(({ t, d, ...r }) => r), stats: { ...rest.stats, cardsUndone: 0 } });
+// Ids and the clock only move forward, stamps and tombstones are sharing metadata, cards and cardsUndone are the metric itself.
+const strip = ({ undo, clock, tombs, nid, ...rest }) => ({ ...rest, list: rest.list.map(({ t, d, ...r }) => r), stats: { ...rest.stats, cards: 0, cardsUndone: 0 } });
 
 test('diff and revert round-trip arrays, nested objects and scalars', () => {
   const before = { a: [1, 2, 3, 4], o: { x: { n: 1 }, y: 2, gone: 'z' }, v: 'old', n: 3 };
@@ -37,6 +38,16 @@ test('undoing a card returns the exact earlier state, counters included', () => 
   assert.deepEqual(strip(s), strip(before));
   assert.equal(s.stats.cardsUndone, 1);
   assert.deepEqual(s.undo, []);
+});
+
+test('an undone card is not counted twice: cards stays, cardsUndone goes up once', () => {
+  const s = blank();
+  act(s, 'card', x => applyCard(x, parse('کوبیده').dishes[0].rows, { source: 'dish', now: T }), T);
+  act(s, 'card', x => applyCard(x, parse('شیر').rows, { source: 'text', now: T + 1 }), T + 1);
+  undo(s, s.undo.at(-1).id, T + 2);
+  assert.equal(s.stats.cards, 2);
+  assert.equal(s.stats.cardsUndone, 1);
+  assert.equal(s.stats.cardsUndone / s.stats.cards, 0.5);
 });
 
 test('undo brings back the rejection counter and snooze after «فعلاً نه»', () => {

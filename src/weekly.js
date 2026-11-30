@@ -1,13 +1,14 @@
 import { DAY, interval, purchases } from './suggest.js';
 import { WARN_RISE, cost, jalali, monthIndex } from './money.js';
-import { toFa, toman } from './num.js';
+import { toFa } from './num.js';
+import { short } from './fmt.js';
 
 export const MIN_DAYS_OF_DATA = 14;
 export const MIN_WEEK_PURCHASES = 4;
 const GAP_RATIO = 1.5;
 const GAP_MIN_DAYS = 2;
 
-// The sentence covers the seven days before the latest Saturday 00:00 and stays the same all week.
+// The sentence covers the seven days before the latest Saturday 00:00 («هفتهٔ پیش») and stays the same all week.
 export function weekOf(now) {
   const d = new Date(now);
   const sat = d.getDate() - ((d.getDay() + 1) % 7);
@@ -28,7 +29,7 @@ function priceRise(items, start, end) {
   }
   return best && {
     kind: 'price',
-    text: `${best.name} این هفته ${toFa(best.pct)}٪ گران‌تر شد: ${toman(best.from.v)} ← ${toman(best.to.v)} تومان.`,
+    text: `${best.name} هفتهٔ پیش ${toFa(best.pct)}٪ گران‌تر شد: ${short(best.from.v)} ← ${short(best.to.v)} تومان.`,
     sources: [best],
   };
 }
@@ -49,7 +50,7 @@ function gapChange(items, start, end) {
   }
   return best && {
     kind: 'interval',
-    text: `${best.name} را این بار بعد از ${toFa(best.gap)} روز خریدی؛ معمولاً هر ${toFa(best.M)} روز.`,
+    text: `هفتهٔ پیش ${best.name} را بعد از ${toFa(best.gap)} روز خریدی؛ معمولاً هر ${toFa(best.M)} روز.`,
     sources: [{ name: best.name, gap: best.gap, M: best.M, purchases: best.purchases }],
   };
 }
@@ -71,7 +72,7 @@ function monthSpend(history, end) {
   if (!now.priced || !prev.priced) return null;
   return {
     kind: 'spend',
-    text: `خرج این ماه تا آخر هفته ${toman(now.total)} تومان بود و ماه قبل تا همین روز ${toman(prev.total)} تومان.`,
+    text: `خرج این ماه تا آخر هفتهٔ پیش ${short(now.total)} تومان بود؛ ماه قبل تا همین روز ${short(prev.total)}.`,
     sources: [{ day, month: now, previous: prev }],
   };
 }

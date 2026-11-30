@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { number, parsePrice, toFa, toLatin, toman } from '../src/num.js';
+import { toFa, toLatin } from '../src/num.js';
+import { number, parsePrice } from '../src/amount.js';
 
 test('numbers in Persian, Arabic and Latin digits, fractions and words up to twenty', () => {
   for (const [t, v] of [['۳', 3], ['٣', 3], ['3', 3], ['۱٫۵', 1.5], ['2.5', 2.5], ['1/2', 0.5], ['سه', 3], ['شیش', 6], ['بیست', 20], ['نیم', 0.5], ['۱۲', 12]]) assert.equal(number(t), v, t);
@@ -21,8 +22,3 @@ test('prices: «۸۵ هزار», «۱٫۲ میلیون», separators and «تو�
   for (const t of ['', 'گران', '0', '۸۵ هزار و پونصد', '۲ کیلو']) assert.equal(parsePrice(t), null, t);
 });
 
-test('toman shows Persian digits with the Persian thousands separator', () => {
-  assert.equal(toman(85000), '۸۵٬۰۰۰');
-  assert.equal(toman(1234567), '۱٬۲۳۴٬۵۶۷');
-  assert.equal(toman(950), '۹۵۰');
-});

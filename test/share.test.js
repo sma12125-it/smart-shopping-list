@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PREFIX, decode, encode, merge, qr } from '../src/share.js';
-import { TOMB_TTL, add, blank, check, price, remove } from '../src/store.js';
+import { TOMB_TTL, add, blank, check, remove } from '../src/store.js';
+import { price } from '../src/money.js';
 import { applyShare, readShare, shareLink } from '../src/sync.js';
 import { CATALOG } from '../src/catalog.js';
 

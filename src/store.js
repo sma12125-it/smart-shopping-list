@@ -1,11 +1,11 @@
 import { BASE_PLACES, CATALOG, CATALOG_BY_KEY, CUSTOM, CUSTOM_SYMBOLS, addQty, normalize } from './catalog.js';
 import { MERGE_WINDOW, accept, alwaysDue, enable, interval, purchase, reject } from './suggest.js';
-import { priceOf, setPrice } from './money.js';
-import { parsePrice } from './num.js';
 import { UNDO_LIMIT, chain, diff, revert } from './undo.js';
 
 const KEY = 'smart-shopping-list:v1';
 const LOG_LIMIT = 30;
+export const priceOf = rec => rec?.prices?.at(-1) ?? null;
+
 export const HISTORY_LIMIT = 5000;
 const TIMINGS_LIMIT = 200;
 export const SCHEMA = 3;
@@ -238,27 +238,14 @@ export function autoAdd(s, now) {
   });
 }
 
-// Price per unit (the item's unit unless given): a number or text such as «۸۵ هزار». Past purchases keep theirs.
-export function price(s, key, input, unit, now) {
-  const v = typeof input === 'number' ? input : parsePrice(input);
-  if (!(v > 0)) return null;
-  const { rec, warn } = setPrice(s.items[key], v, unit ?? s.items[key].unit, now);
-  s.items[key] = rec;
-  return { v, warn };
-}
-
-export function setBudget(s, toman) {
-  s.budget = toman > 0 ? Math.round(toman) : null;
-}
-
 const UNDO_SKIP = ['undo', 'clock', 'nid', 'device', 'version'];
 
-// Runs one confirmed action and keeps its inverse patch; the last 20 stay undoable.
-export function act(s, kind, fn, now = Date.now()) {
+// Runs one confirmed action and keeps its inverse patch (with a label for «کارهای اخیر»); the last 20 stay undoable.
+export function act(s, kind, fn, now = Date.now(), label = '') {
   const before = structuredClone({ ...s, undo: null });
   const result = fn(s);
   const patch = diff(before, s, UNDO_SKIP);
-  if (Object.keys(patch).length) s.undo = [...s.undo, { id: (s.undo.at(-1)?.id ?? 0) + 1, kind, t: now, patch }].slice(-UNDO_LIMIT);
+  if (Object.keys(patch).length) s.undo = [...s.undo, { id: (s.undo.at(-1)?.id ?? 0) + 1, kind, label, t: now, patch }].slice(-UNDO_LIMIT);
   return result;
 }
 
@@ -270,6 +257,8 @@ export function undo(s, id, now = Date.now()) {
   const picked = chain(s.undo, id);
   const before = listShape(s);
   for (const e of picked) revert(s, e.patch);
+  // An undone card still counts as a card shown; only cardsUndone moves.
+  s.stats.cards += picked.reduce((n, e) => n + (e.patch.stats?.keys.cards?.d ?? 0), 0);
   s.undo = s.undo.filter(e => !picked.includes(e));
   const after = listShape(s);
   for (const key of new Set([...before.keys(), ...after.keys()])) {

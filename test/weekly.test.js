@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { weekOf, weekly } from '../src/weekly.js';
-import { add, blank, check, price, remove } from '../src/store.js';
-import { toman } from '../src/num.js';
+import { add, blank, check, remove } from '../src/store.js';
+import { price } from '../src/money.js';
+
 
 const at = (d, h = 10) => new Date(2026, 10, d, h).getTime();
 const NOW = at(25);
@@ -50,7 +51,7 @@ test('first priority: a price rise of at least 15%, rebuilt from its sources', (
   price(s, 'پنیر', 125000, undefined, at(16));
   const w = weekly(s.history, s.items, NOW);
   assert.equal(w.kind, 'price');
-  assert.equal(w.text, `پنیر این هفته ۲۵٪ گران‌تر شد: ${toman(100000)} ← ${toman(125000)} تومان.`);
+  assert.equal(w.text, 'پنیر هفتهٔ پیش ۲۵٪ گران‌تر شد: ۱۰۰ هزار ← ۱۲۵ هزار تومان.');
   const [src] = w.sources;
   assert.equal(Math.round(((src.to.v - src.from.v) / src.from.v) * 100), src.pct);
   assert.equal(w.purchases, 4);
@@ -63,7 +64,7 @@ test('second: a buying gap well off the usual one', () => {
   buy(s, 'شیر', at(16, 9));
   const w = weekly(s.history, s.items, NOW);
   assert.equal(w.kind, 'interval');
-  assert.equal(w.text, 'شیر را این بار بعد از ۹ روز خریدی؛ معمولاً هر ۲ روز.');
+  assert.equal(w.text, 'هفتهٔ پیش شیر را بعد از ۹ روز خریدی؛ معمولاً هر ۲ روز.');
   const p = w.sources[0].purchases;
   assert.equal(Math.round((p.at(-1) - p.at(-2)) / 864e5), 9);
 });
@@ -84,5 +85,16 @@ test('third: spend this Jalali month so far against the same days last month', (
   assert.equal(day, 29);
   assert.deepEqual([month.total, month.priced, month.count], [400000, 1, 5]);
   assert.deepEqual([previous.total, previous.priced, previous.count], [300000, 2, 2]);
-  assert.equal(w.text, `خرج این ماه تا آخر هفته ${toman(400000)} تومان بود و ماه قبل تا همین روز ${toman(300000)} تومان.`);
+  assert.equal(w.text, 'خرج این ماه تا آخر هفتهٔ پیش ۴۰۰ هزار تومان بود؛ ماه قبل تا همین روز ۳۰۰ هزار.');
+});
+
+test('the sentence is about last week, and says so', () => {
+  const s = base();
+  add(s, { name: 'ماست' });
+  price(s, 'ماست', 80000, undefined, at(2));
+  price(s, 'ماست', 96000, undefined, at(15));
+  const w = weekly(s.history, s.items, NOW);
+  assert.ok(w.text.startsWith('ماست هفتهٔ پیش'), w.text);
+  assert.ok(!w.text.includes('این هفته'));
+  assert.ok(w.end <= NOW && NOW - w.end < 7 * 864e5);
 });

@@ -44,9 +44,6 @@ const DISHES = [
     ['روغن', 'زردچوبه', 'نمک']],
 ];
 
-// Pantry packs not in the catalog.
-const PACKS = { زعفران: { qty: 1, unit: 'گرم' }, سماق: { qty: 1, unit: 'بسته' }, 'نعناع خشک': { qty: 1, unit: 'بسته' } };
-
 export const DISH_NAMES = DISHES.map(([name]) => name);
 
 const byName = new Map(DISHES.flatMap(([name, aliases, items, pantry]) => [name, ...aliases].map(a => [normalize(a), { name, items, pantry }])));
@@ -61,12 +58,12 @@ export function findDish(text) {
 
 const scale = (qty, step, people) => round(Math.max(step, Math.round((qty * people) / BASE_PEOPLE / step) * step));
 
-// Pantry packs come from `lookup` (the user's item or the catalog), then PACKS.
+// Pantry packs come from `lookup`: the user's item, else the catalog.
 export function ingredients(dish, people, lookup = key => CATALOG_BY_KEY.get(key)) {
   return [
     ...dish.items.map(([name, qty, unit, step]) => ({ name, qty: scale(qty, step, people), unit, pantry: false })),
     ...dish.pantry.map(name => {
-      const { qty, unit } = lookup(normalize(name)) ?? PACKS[name];
+      const { qty, unit } = lookup(normalize(name));
       return { name, qty, unit, pantry: true };
     }),
   ];

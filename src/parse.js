@@ -1,6 +1,7 @@
 import { CATALOG_BY_KEY, normalize } from './catalog.js';
 import { BASE_PEOPLE, findDish, ingredients } from './dishes.js';
-import { number, round, toFa, toLatin } from './num.js';
+import { round, toFa, toLatin } from './num.js';
+import { number } from './amount.js';
 
 const UNITS = {
   کیلو: 'کیلو', کیلوگرم: 'کیلو', کیلویی: 'کیلو', گرم: 'گرم', گرمی: 'گرم', لیتر: 'لیتر', لیتری: 'لیتر',

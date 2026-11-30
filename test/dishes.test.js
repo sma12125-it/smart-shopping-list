@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DISH_NAMES, findDish, ingredients } from '../src/dishes.js';
 import { parse } from '../src/parse.js';
 import { add, applyCard, blank } from '../src/store.js';
+import { CATALOG_BY_KEY, normalize } from '../src/catalog.js';
 
 const SPEC = ['قورمه‌سبزی', 'قیمه', 'فسنجان', 'زرشک‌پلو با مرغ', 'عدس‌پلو', 'آبگوشت', 'کوبیده', 'کشک‌بادمجان', 'میرزاقاسمی', 'استانبولی', 'ماکارونی', 'کوکوسبزی'];
 const MEAT = ['گوشت گوسفندی', 'گوشت چرخ‌کرده'];
@@ -58,4 +59,11 @@ test('applying a dish merges into the list like any add: same unit sums, other u
   const [k] = parse('کوبیده').dishes;
   applyCard(s, k.rows, { source: 'dish' });
   assert.deepEqual(qs('پیاز'), [[1.5, 'کیلو']]);
+});
+
+test('every ingredient of every dish is a catalog item', () => {
+  for (const name of DISH_NAMES) {
+    const { dish } = findDish(name);
+    for (const n of [...dish.items.map(([x]) => x), ...dish.pantry]) assert.ok(CATALOG_BY_KEY.get(normalize(n)), `${name}: ${n}`);
+  }
 });

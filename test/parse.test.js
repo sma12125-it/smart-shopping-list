@@ -27,7 +27,8 @@ test('Arabic letters and digits, digits glued to words', () => {
 test('no unit takes the catalog default; an unknown item stays «ناشناخته» with no nearest-match guess', () => {
   assert.deepEqual(rows('دو تا شیر'), [['شیر', 2, 'لیتر', true]]);
   assert.deepEqual(rows('گوجه سبز'), [['گوجه سبز', 1, 'عدد', false]]);
-  assert.deepEqual(rows('زعفران ۲ گرم'), [['زعفران', 2, 'گرم', false]]);
+  assert.deepEqual(rows('هل ۲ گرم'), [['هل', 2, 'گرم', false]]);
+  assert.deepEqual(rows('زعفران ۲ گرم'), [['زعفران', 2, 'گرم', true]]);
 });
 
 test('unclear text asks a short question instead of guessing', () => {
