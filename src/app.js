@@ -283,6 +283,16 @@ async function gather(id) {
 const tray = $('#tray'), scrim = $('#scrim');
 let trayOpen = false, returnFocus = null;
 
+function setBackgroundInert(on) {
+  for (const el of app.children) {
+    if (el === tray || el === scrim) continue;
+    el.toggleAttribute('inert', on);
+  }
+}
+
+const isFocusable = el => !el.disabled && el.tabIndex !== -1 && !el.closest('.pane:not(.on)') && el.getClientRects().length;
+const trayFocusables = () => [...tray.querySelectorAll('button, input, [tabindex]')].filter(isFocusable);
+
 function showPane(id) {
   const prevH = trayOpen ? tray.offsetHeight : 0;
   tray.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === id));
@@ -292,13 +302,16 @@ function showPane(id) {
     trayOpen = true;
     returnFocus = document.activeElement;
     tray.style.visibility = 'visible';
+    tray.style.opacity = '';
     scrim.classList.add('on');
-    anim(tray, [{ transform: 'translate(-50%,120%)' }, { transform: 'translate(-50%,0)' }], 'tray', reduced.matches ? { fill: 'none' } : {});
-    if (reduced.matches) tray.style.transform = 'translate(-50%,0)';
+    setBackgroundInert(true);
+    if (reduced.matches) anim(tray, [{ opacity: 0 }, { opacity: 1 }], 'tray');
+    else anim(tray, [{ transform: 'translate(-50%,120%)' }, { transform: 'translate(-50%,0)' }], 'tray');
   } else {
     const h = tray.offsetHeight;
-    if (prevH && prevH !== h) anim(tray, [{ height: `${prevH}px` }, { height: `${h}px` }], 'tray', { fill: 'none' });
-    anim(pane, [{ opacity: 0, transform: 'translateX(-12px)' }, { opacity: 1, transform: 'none' }], 'tray', { fill: 'none' });
+    if (prevH && prevH !== h && !reduced.matches) anim(tray, [{ height: `${prevH}px` }, { height: `${h}px` }], 'tray', { fill: 'none' });
+    if (reduced.matches) anim(pane, [{ opacity: 0 }, { opacity: 1 }], 'tray', { fill: 'none' });
+    else anim(pane, [{ opacity: 0, transform: 'translateX(-12px)' }, { opacity: 1, transform: 'none' }], 'tray', { fill: 'none' });
   }
   pane.querySelector('button, input')?.focus({ preventScroll: true });
 }
@@ -308,20 +321,36 @@ async function closeTray() {
   trayOpen = false;
   scrim.classList.remove('on');
   if (reduced.matches) {
-    await anim(tray, [{ opacity: 1 }, { opacity: 0 }], 'tray').finished;
-    tray.style.transform = '';
+    await anim(tray, [{ opacity: 1 }, { opacity: 0 }], 'tray', { fill: 'forwards' }).finished;
   } else {
     await anim(tray, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,120%)' }], 'tray').finished;
   }
   if (!trayOpen) {
     tray.style.visibility = 'hidden';
+    tray.style.opacity = '';
+    setBackgroundInert(false);
     if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
   }
 }
 scrim.onclick = closeTray;
 tray.querySelectorAll('[data-close]').forEach(b => { b.onclick = closeTray; });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeTray();
+  if (!trayOpen) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeTray();
+    return;
+  }
+  if (e.key !== 'Tab') return;
+  const list = trayFocusables();
+  if (!list.length) { e.preventDefault(); return; }
+  const i = list.indexOf(document.activeElement);
+  if (e.shiftKey) {
+    if (i <= 0) { e.preventDefault(); list.at(-1).focus(); }
+  } else if (i === -1 || i === list.length - 1) {
+    e.preventDefault();
+    list[0].focus();
+  }
 });
 
 const press = el => anim(el, [{ transform: 'scale(.94)' }, { transform: 'scale(1)' }], 'press');
@@ -386,8 +415,14 @@ $('#placeSuggest').onclick = () => {
 };
 $('#placeRemove').onclick = async () => {
   const id = placeItemId;
+  const items = [...document.querySelectorAll('.item')];
+  const i = items.findIndex(el => Number(el.dataset.id) === id);
+  const neighborId = items[i + 1]?.dataset.id ?? items[i - 1]?.dataset.id;
+  returnFocus = null;
   await closeTray();
   flipRender(() => store.remove(S, id));
+  const target = (neighborId && document.querySelector(`.item[data-id="${neighborId}"] .pl`)) ?? inp;
+  target.focus({ preventScroll: true });
 };
 
 /* جای تازه */
