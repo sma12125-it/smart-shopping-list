@@ -178,4 +178,6 @@ svg{display:block}
   .basket .chev,.bought-list{transition:none!important}
   :is(.b-acc,.b-quiet,.b-ghost,.add,.ib,.pl,.chip,.seg button,.syms button,.x){transition-property:background,border-color,color}
   :is(.b-acc,.b-quiet,.b-ghost,.add,.ib,.pl,.chip,.seg button,.syms button,.x):active{transform:none!important}
+  .chk .f,.body .n i{transform:none;opacity:0}
+  .item.done .f,.item.done .n i{transform:none;opacity:1}
 }

@@ -232,17 +232,21 @@ function toggleCheck(id) {
     pending.delete(id);
     li.classList.remove('done');
     chk.setAttribute('aria-checked', 'false');
-    anim(fill, [{ transform: 'scale(1)' }, { transform: 'scale(0)' }], 'check');
-    anim(strike, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], 'gather');
+    if (!reduced.matches) {
+      anim(fill, [{ transform: 'scale(1)' }, { transform: 'scale(0)' }], 'check');
+      anim(strike, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], 'gather');
+    }
     tick.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 16 }], { duration: 120, fill: 'both' });
     return;
   }
   chk.setAttribute('aria-checked', 'true');
   li.classList.add('done');
   navigator.vibrate?.(8);
-  anim(fill, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], 'check');
   tick.animate([{ strokeDashoffset: 16 }, { strokeDashoffset: 0 }], { duration: reduced.matches ? 1 : 200, delay: reduced.matches ? 0 : 80, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'both' });
-  anim(strike, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 'gather', { delay: reduced.matches ? 0 : 120 });
+  if (!reduced.matches) {
+    anim(fill, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], 'check');
+    anim(strike, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 'gather', { delay: 120 });
+  }
   pending.set(id, setTimeout(() => { pending.delete(id); gather(id); }, UNDO_MS));
 }
 
