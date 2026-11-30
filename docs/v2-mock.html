@@ -168,6 +168,17 @@ svg{display:block}
 .stats b{display:block;font-size:24px;font-weight:300}
 .stats span{font-size:12.5px;color:var(--ink2)}
 
+/* تأیید = همان دکمهٔ ارسال، با برچسب آنچه اضافه می‌شود */
+.ask .send.pill{width:auto;padding:0 14px;font-size:14.5px;font-weight:500;white-space:nowrap}
+.tray .qe{display:none;width:56px;min-height:36px;border:1px solid var(--line);border-radius:8px;text-align:center;background:#fff;font-size:14px}
+.tray.edit .qe{display:inline-block}.tray.edit .qv{display:none}
+.meter{position:relative}.meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink2)}
+.est{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:16px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}
+.est b{font-weight:500}.est small{flex-basis:100%;font-size:12.5px;color:var(--ink2)}
+.hsearch{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surf);font-size:15px;margin-top:6px}
+.wk h3 .again{min-height:36px;font-size:13px}
+.wktop{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2);padding:8px 0;border-bottom:1px solid var(--line)}
+.wktop span{flex:1}
 /* ── برگه‌ها (به‌دام‌اندازی فوکوس) ── */
 .scrim{position:fixed;inset:0;background:rgba(31,36,33,.22);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
 .scrim.on{opacity:1;pointer-events:auto}
@@ -257,7 +268,7 @@ svg{display:block}
         <div class="tray" id="tray" role="region" aria-labelledby="trayH">
           <h2 id="trayH"></h2><div class="meta" id="trayMeta"></div>
           <ul class="prop" id="prop"></ul>
-          <div class="go"><button class="b-acc" id="addAll"></button><button class="b-ghost" id="dropAll">نه، لازم نیست</button></div>
+          <div class="go"><button class="b-acc" id="addAll"></button><button class="b-ghost" id="editAll">ویرایش</button><button class="b-ghost" id="dropAll">نه</button></div>
         </div>
       </section>
 
@@ -265,6 +276,7 @@ svg{display:block}
       <section class="pane pane-list" id="pList" aria-labelledby="listH" tabindex="-1">
         <div class="pane-scroll">
           <div class="ph"><h2 id="listH">فهرست</h2><span id="listCnt"></span></div>
+          <div class="wktop" id="wkTop"></div>
           <div id="groups"></div>
           <div class="bought" id="bought"></div>
         </div>
@@ -292,21 +304,22 @@ svg{display:block}
   <div class="grab"></div>
   <div class="sh-h"><h3 id="shH">فهرست را بفرست</h3><button class="ib" data-close aria-label="بستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="qr" id="qr" role="img" aria-label="کد QR پیوند فهرست"></div>
-  <p class="cap" style="text-align:center">با دوربین گوشی اسکن کن؛ فهرست همان لحظه باز می‌شود.</p>
-  <div class="link" style="margin-top:14px"><code>sabad.ir/l/k7Q2mf</code><button class="b-line" id="copy">کپی پیوند</button></div>
-  <div class="sw"><span id="swl">اجازهٔ ویرایش و خط‌زدن</span><button role="switch" aria-checked="true" aria-labelledby="swl" id="swEdit"></button></div>
+  <p class="cap" style="text-align:center">با دوربین گوشی اسکن کن؛ بی‌سرور، بی‌حساب.</p>
+  <div class="link" style="margin-top:14px"><code>sabad.ir/#l=eJwrzk1V…</code><button class="b-line" id="copy">کپی پیوند</button></div>
+  <p class="cap" style="margin-top:10px;line-height:1.8">فقط فهرستِ فعال در خود پیوند است؛ قیمت و سابقه از گوشی‌ات بیرون نمی‌رود. هم‌زمان نیست: گیرنده تغییرها را یک‌جا ادغام می‌کند.</p>
   <button class="b-acc" id="natShare" style="width:100%;justify-content:center;margin-top:6px">فرستادن با…</button>
 </div>
 <div class="sheet" id="shPlace" role="dialog" aria-modal="true" aria-labelledby="plH">
   <div class="grab"></div>
-  <div class="sh-h"><h3 id="plH">کجا می‌خری؟</h3><button class="ib" data-close aria-label="بستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-h"><h3 id="plH">کجا و هر چند وقت؟</h3><button class="ib" data-close aria-label="بستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="cap" id="plItem"></p>
   <div class="chips" id="plChips" role="group" aria-label="محل خرید"></div>
+  <div class="cap" style="margin-top:16px">تکرار</div><div class="chips" id="rpChips" role="group" aria-label="تکرار" style="margin-top:6px"></div><p class="cap" id="rpNote" aria-live="polite" style="min-height:20px;margin-top:4px"></p>
   <form class="newp" id="plNew"><label class="sr" for="plIn">جای تازه</label><input id="plIn" placeholder="جای تازه، مثلاً عطاری" maxlength="18"><button class="b-line" type="submit">افزودن</button></form>
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">برگردان</button></div>
 <script>
-const QRBITS='1111111000111010001111111100000101000101010100000110111010101110001010111011011101010000111101011101101110100001010000101110110000010001011100010000011111111010101010101111111000000001101101100000000010000010110111111110011100110110101000111000111110011000100111010110111101100101000101010100110010011101101110101010101000001110100011110001110010001010101011111111110011110111010010000110001000101101101100110111101011111010000000000100010101000100001111111001011110101010001100000100111001010001001110111010001011011111101001011101001010000111000011101110100110010000000110110000010010000001011100011111111010001000101001001';
+const QRBITS='1111111000111010000100111111110000010010010011010001000001101110100111001101010010111011011101001010111001000101110110111010010001101001001011101100000101110011111010010000011111111010101010101010111111100000000011010101100100000000100101101111100110000101000001110010101000000101011100100100101011101010001111010111110101100000100001110010100001100101101111011000110100100101111111101101000010001010000000010100110101000010100101011110000110110100110011111110101010010011110001111110110000010001100001001100010100111010011011111100010100001000011001100100101000011011111001100011100001111010101111001111101000000000011010101111110001011111111110000111100100101010010100000101011110010011000111111011101000110011100011111001110111010111011100001101111110101110100111011000111100111011000001000110001111111001001011111110100101110001101010010';
 /* ═══ پایه ═══ */
 const QP=new URLSearchParams(location.search);
 const RM=QP.has('rm')||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -352,7 +365,7 @@ const ALIAS={'نون':'نان','نان سنگک':'سنگک','نون سنگک':'�
 const MEALS={'قورمه‌سبزی':[ // برای ۴ نفر
   {n:'سبزی قورمه',q:500,u:'گرم',p:'meydan'},{n:'گوشت خورشتی',q:600,u:'گرم',p:'ghas'},{n:'لوبیا قرمز',q:250,u:'گرم',p:'super'},
   {n:'پیاز',q:2,u:'عدد',p:'meydan',merge:true},{n:'برنج',q:4,u:'پیمانه',p:'super'},
-  {n:'لیمو عمانی',q:6,u:'عدد',p:'super',unsure:'مطمئن نیستم؛ شاید در خانه داری.'},{n:'زردچوبه',q:1,u:'بسته',p:'super',unsure:'معمولاً در خانه هست؛ تیکش را خودت بزن.'}]};
+  {n:'لیمو عمانی',q:6,u:'عدد',p:'super',unsure:'شاید داری؛ تیک نزدم.'},{n:'روغن',q:1,u:'بطری',p:'super',unsure:'انباری است؛ شاید داری.'}]};
 MEALS['قورمه سبزی']=MEALS['قورمه‌سبزی'];
 let LIST=[{id:1,n:'گوجه‌فرنگی',q:2,u:'کیلو',p:'meydan'},{id:2,n:'پیاز',q:1,u:'کیلو',p:'meydan'},{id:3,n:'سبزی خوردن',q:1,u:'بسته',p:'meydan'},{id:4,n:'سنگک',q:2,u:'عدد',p:'nan'},
  {id:5,n:'مرغ',q:1,u:'کیلو',p:'ghas'},{id:6,n:'ماست',q:1,u:'سطل',p:'super'},{id:7,n:'تخم‌مرغ',q:1,u:'شانه',p:'super'},{id:8,n:'چای',q:1,u:'بسته',p:'super'}];
@@ -361,6 +374,7 @@ const SUGG={n:'شیر',days:6,M:7};
 const HIST=[{n:'لواش',p:'nan',pr:45000,d:1},{n:'شیر',p:'super',pr:62000,d:6},{n:'پنیر',p:'super',pr:118000,d:6},{n:'سیب‌زمینی',p:'meydan',pr:96000,d:6},
  {n:'برنج',p:'super',pr:640000,d:9},{n:'روغن',p:'super',pr:345000,d:9},{n:'سنگک',p:'nan',pr:30000,d:10},{n:'مرغ',p:'ghas',pr:285000,d:12}];
 const WEEKS=[1120,1380,990,1460,1210,1540,1140,980].map(x=>x*1000), WBUD=1400000;
+const PRICE={'گوجه‌فرنگی':78000,'پیاز':58000,'سنگک':30000,'مرغ':285000,'ماست':96000,'چای':210000};
 const MOVERS=[['روغن ۱٫۸ لیتری',345000,18],['ماست',96000,9],['برنج',640000,4],['پیاز',58000,-6]];
 
 /* ═══ فهم زبان طبیعی (محلی، بی‌شبکه) ═══ */
@@ -377,7 +391,7 @@ function parse(text){
     let n=w.join(' '); n=ALIAS[n]||n; n=ALIAS[n]||n; const c=CAT[n];
     return {n,q:q??(c?c[2]:1),u:u||(c?c[0]:'عدد'),p:c?c[1]:'super',known:!!c}; }).filter(i=>i.n)};
 }
-const scaleQ=(it,people)=>{const f=people/4;let q=it.q*f; if(it.u==='گرم') q=Math.round(q/50)*50; else q=Math.max(1,Math.round(q)); return q;};
+const scaleQ=(it,people)=>{const f=people/4;let q=it.q*f; if(it.u==='گرم') q=Math.round(q/(it.n.includes('گوشت')?100:50))*(it.n.includes('گوشت')?100:50); else q=Math.max(1,Math.round(q)); return q;};
 
 /* ═══ فهرست ═══ */
 const CK='<span><svg viewBox="0 0 14 14"><path d="M3 7.3l2.6 2.6L11 4.4"/></svg></span>';
@@ -393,12 +407,13 @@ function renderList(flash){
       ul.appendChild(li); });
     g.appendChild(sec); });
   const n=LIST.length; $('#listCnt').textContent=n?fa(n)+' قلم مانده':'چیزی نمانده'; $('#pgCnt').textContent=fa(n);
+  $('#wkTop').innerHTML=`<span>${fa(WEEKLINE)}</span><button class="b-ghost why2" onclick="go(mqPhone.matches?0:0);selTab('t-week')">از کجا؟</button>`;
   $('#bought').innerHTML=DONE.length?`خریده‌شدهٔ امروز: ${DONE.map(d=>d.n).join('، ')}`:'';
   $('#hDate').textContent=J(TODAY,{weekday:'long',day:'numeric',month:'long'});
   $('#hSub').textContent=`${P.greet}؛ ${n?fa(n)+' قلم مانده':'فهرست خالی است'}`;
 }
 let undoFn=null,tt;
-function toast(msg,undo){ $('#toastT').textContent=msg; undoFn=undo; $('#toastU').style.display=undo?'':'none'; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('#toast').classList.remove('on'),4500); }
+function toast(msg,undo){ $('#toastT').textContent=msg; undoFn=undo; $('#toastU').style.display=undo?'':'none'; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('#toast').classList.remove('on'),10000); }
 $('#toastU').onclick=()=>{ if(undoFn) undoFn(); undoFn=null; $('#toast').classList.remove('on'); };
 function check(it,li){ // ۱ لمس؛ مهلت برگشت در اعلان
   li.classList.add('done'); li.querySelector('.ck').setAttribute('aria-checked','true'); if(navigator.vibrate) navigator.vibrate(8);
@@ -408,30 +423,37 @@ function check(it,li){ // ۱ لمس؛ مهلت برگشت در اعلان
 
 /* ═══ کنار: سابقه، خرج، هفته ═══ */
 function renderSide(){
-  const wk={}; HIST.forEach(h=>{const k=h.d<7?0:1;(wk[k]=wk[k]||[]).push(h);});
-  $('#tp-hist').innerHTML=Object.keys(wk).map(k=>{const a=dAgo(k*7+6),b=dAgo(k*7);const sum=wk[k].reduce((s,h)=>s+h.pr,0);
-    return `<div class="wk"><h3><span>${k==0?'این هفته':'هفتهٔ پیش'}، ${J(a,{day:'numeric'})} تا ${J(b,{day:'numeric',month:'long'})}</span><span class="num">${toman(sum)} تومان</span></h3>`+
-    wk[k].map(h=>`<div class="hrow"><div class="n">${h.n}<small>${place(h.p).n}، ${J(dAgo(h.d),{weekday:'long'})}</small></div><span class="pr num">${toman(h.pr)}</span><button class="again" data-again="${h.n}" aria-label="دوباره بخر: ${h.n}">دوباره</button></div>`).join('')+'</div>';}).join('');
+  const trips={}; HIST.forEach(h=>(trips[h.d]=trips[h.d]||[]).push(h));
+  $('#tp-hist').innerHTML=`<label class="sr" for="hq">جست‌وجو در سابقه</label><input class="hsearch" id="hq" placeholder="جست‌وجوی قلم، مثلاً برنج">`+Object.keys(trips).sort((a,b)=>a-b).map(d=>{const t=trips[d];const sum=t.reduce((s,h)=>s+h.pr,0);
+    return `<div class="wk" data-trip><h3><span>${J(dAgo(+d),{weekday:'long',day:'numeric',month:'long'})}، ${fa(t.length)} قلم، <span class="num">${toman(sum)}</span></span><button class="again" data-trip-again="${d}">دوباره همه</button></h3>`+
+    t.map(h=>`<div class="hrow" data-n="${h.n}"><div class="n">${h.n}<small>${place(h.p).n}</small></div><span class="pr num">${toman(h.pr)}</span><button class="again" data-again="${h.n}" aria-label="دوباره بخر: ${h.n}">دوباره</button></div>`).join('')+'</div>';}).join('');
+  $('#hq').oninput=e=>{ const v=e.target.value.trim(); $$('#tp-hist .hrow').forEach(r=>r.hidden=v&&!r.dataset.n.includes(v)); $$('#tp-hist [data-trip]').forEach(t=>t.hidden=![...t.querySelectorAll('.hrow')].some(r=>!r.hidden)); };
   const spent=4200000,bud=6000000;
-  const W=330,H=150,bw=24,gap=(W-20-bw*8)/7,mx=1700000,y=v=>H-24-(v/mx)*(H-40);
-  const bars=WEEKS.map((v,i)=>{const x=10+i*(bw+gap);const cur=i===7;return `<rect x="${x}" y="${y(v)}" width="${bw}" height="${H-24-y(v)}" rx="4" fill="${cur?'var(--acc)':'color-mix(in srgb,var(--ink2) 28%,transparent)'}"/><text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${fa(i===7?'این':8-i)}</text>`;}).join('');
-  $('#tp-bud').innerHTML=`<div class="big num">${toman(spent)} <small>از ${toman(bud)} تومانِ ${J(TODAY,{month:'long'})}</small></div>
-   <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="${bud}" aria-valuenow="${spent}" aria-label="خرج این ماه"><i style="width:${spent/bud*100}%"></i></div>
-   <div class="cap">${fa(Math.round((bud-spent)/1000))} هزار تومان مانده تا آخر ماه؛ با این روند جا می‌شود.</div>
-   <div class="chart"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="خرج هشت هفتهٔ اخیر؛ این هفته ${toman(WEEKS[7])} تومان">
-   <line x1="6" x2="${W-6}" y1="${y(WBUD)}" y2="${y(WBUD)}" stroke="var(--ink2)" stroke-dasharray="3 4" stroke-width="1"/><text x="${W-8}" y="${y(WBUD)-6}" text-anchor="start">سقف هفتگی</text>${bars}</svg>
-   <div class="cap">هفته‌ها از راست به چپ قدیمی‌تر؛ عدد = چند هفته پیش.</div></div>
-   <div class="mv"><h3>قیمت‌هایی که تکان خوردند</h3>${MOVERS.map(([n,p,d])=>`<div class="mrow"><span class="n">${n}</span><span class="num" style="color:var(--ink2)">${toman(p)}</span><span class="d num ${d>0?'up':'dn'}">${d>0?'گران‌تر':'ارزان‌تر'} ${fa(Math.abs(d))}٪</span></div>`).join('')}</div>`;
+  const MON=[['تیر',5.1],['مرداد',5.6],['شهریور',5.3],['مهر',6.2],['آبان',5.8],['آذر',4.2]].map(([m,v])=>[m,v*1e6]);
+  const W=330,H=170,bw=30,gap=(W-24-bw*6)/5,mx=7e6,y=v=>H-24-(v/mx)*(H-36);
+  const bars=MON.map(([m,v],i)=>{const x=12+i*(bw+gap),cur=i===5;return `<rect x="${x}" y="${y(v)}" width="${bw}" height="${H-24-y(v)}" rx="4" fill="${cur?'var(--acc)':'color-mix(in srgb,var(--ink2) 28%,transparent)'}"/><text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${m}</text>`;}).join('');
+  const est=LIST.filter(i=>PRICE[i.n]), estSum=est.reduce((s,i)=>s+PRICE[i.n]*i.q,0);
+  $('#tp-bud').innerHTML=`<div class="big num">${toman(spent)} <small>از بودجهٔ ${toman(bud)} تومانِ ${J(TODAY,{month:'long'})}</small></div>
+   <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="${bud}" aria-valuenow="${spent}" aria-label="خرج این ماه"><i style="width:${spent/bud*100}%"></i><b style="right:80%"></b></div>
+   <div class="cap">خط ۸۰٪ = ${toman(bud*.8)}؛ ${toman(bud*.8-spent)} مانده تا آن.</div>
+   <div class="est"><span>تخمین فهرست فعلی</span><b class="num">${toman(estSum)} تومان</b><small>از ${fa(est.length)} قلم از ${fa(LIST.length)}؛ بقیه قیمت ندارند.</small></div>
+   <div class="chart"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="خرج شش ماه شمسی اخیر؛ آذر تا امروز ${toman(spent)} تومان">
+   ${[[1,'۱۰۰٪'],[.8,'۸۰٪']].map(([f,l])=>`<line x1="6" x2="${W-6}" y1="${y(bud*f)}" y2="${y(bud*f)}" stroke="var(--ink2)" stroke-dasharray="${f===1?'0':'3 4'}" stroke-width="1" opacity=".7"/><text x="${W-6}" y="${y(bud*f)-5}" text-anchor="start">${l}</text>`).join('')}${bars}</svg></div>
+   <div class="mv"><h3>قیمت‌ها</h3>${MOVERS.map(([n,p,d])=>`<div class="mrow"><span class="n">${n}</span><span class="num" style="color:var(--ink2)">${toman(p)}</span><span class="d num ${d>=15?'up':''}">${d>=15?'هشدار: ':''}${d>0?'+':'−'}${fa(Math.abs(d))}٪</span></div>`).join('')}<p class="cap" style="margin-top:6px">هشدار فقط از ۱۵٪ به بالا؛ با تورم فعلی، هر افزایشی خبر نیست.</p></div>`;
   $('#tp-week').innerHTML=weekHTML(true);
 }
+const WEEKLINE='لبنیات این هفته ۹٪ گران‌تر از هفتهٔ پیش بود.';
 function weekHTML(side){
   const a=dAgo(7),b=dAgo(1);
-  return `${side?'':'<p>'}<b>هفتهٔ ${J(a,{day:'numeric'})} تا ${J(b,{day:'numeric',month:'long'})}</b>${side?'':'</p>'}
-   <div class="stats"><div><b class="num">${fa(12)}</b><span>قلم</span></div><div><b class="num">${toman(980000)}</b><span>تومان</span></div><div><b class="num">${fa(14)}٪</b><span>کمتر از هفتهٔ قبل</span></div></div>
-   <p class="cap" style="margin-top:12px;line-height:1.9;${side?'':'text-align:center'}">لبنیات ${fa(9)}٪ گران‌تر شد. نان را دو بار خریدی؛ اگر بخواهی سه‌شنبه‌ها خودم یادت می‌اندازم.</p>`;
+  return `<p${side?'':' style="text-align:center"'}><span class="sub" style="margin:0 0 4px">جملهٔ هفته، ${J(a,{day:'numeric'})} تا ${J(b,{day:'numeric',month:'long'})}</span>${fa(WEEKLINE)}</p>
+   <div class="acts" style="justify-content:${side?'flex-start':'center'}"><button class="b-ghost why" aria-expanded="${side?'false':'true'}">از کجا؟</button></div>
+   <div class="whydata" ${side?'hidden':''}><div class="stats"><div><b class="num">${toman(88000)} ← ${toman(96000)}</b><span>ماست</span></div><div><b class="num">${toman(109000)} ← ${toman(118000)}</b><span>پنیر</span></div></div>
+   <p class="cap" style="text-align:center;margin-top:8px">${fa(5)} خرید در هفتهٔ گذشته؛ ${fa(3)} هفته داده.</p></div>`;
 }
+document.addEventListener('click',e=>{ const w=e.target.closest('.why'); if(!w) return; const d=w.parentElement.nextElementSibling; const open=d.hidden; d.hidden=!open; w.setAttribute('aria-expanded',open); });
 $$('.seg [role=tab]').forEach((t,i,all)=>{ t.onclick=()=>selTab(t.id); t.onkeydown=e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ e.preventDefault(); const n=all[(i+(e.key==='ArrowLeft'?1:-1)+all.length)%all.length]; selTab(n.id); n.focus(); } }; });
 function selTab(id){ $$('.seg [role=tab]').forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on);}); }
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-trip-again]'); if(!t) return; const items=HIST.filter(h=>h.d==+t.dataset.tripAgain).map(h=>{const c=CAT[h.n]||['عدد','super',1];return {n:h.n,u:c[0],p:c[1],q:c[2]};}); addItems(items,t); });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-again]'); if(!b) return; const n=b.dataset.again; addItems([{n,...(()=>{const c=CAT[n]||['عدد','super',1];return {u:c[0],p:c[1],q:c[2]};})()}],b); });
 
 /* ═══ مدل فضایی: فهرست | دَم | خرج و سابقه ═══ */
@@ -490,9 +512,8 @@ function closeSheet(){ const sh=sheetOpen; if(!sh) return; sheetOpen=null; $('#s
 $$('[data-close]').forEach(b=>b.onclick=closeSheet);
 $('#scrim').onclick=()=>{ if(sheetOpen) closeSheet(); else closeSide(); };
 $('#shareBtn').onclick=()=>openSheet('#shShare');
-$('#copy').onclick=()=>{ navigator.clipboard?.writeText('https://sabad.ir/l/k7Q2mf'); $('#copy').textContent='کپی شد'; };
-$('#natShare').onclick=()=>{ if(navigator.share) navigator.share({title:'فهرست خرید',url:'https://sabad.ir/l/k7Q2mf'}); else $('#copy').click(); };
-$('#swEdit').onclick=e=>{ const b=e.currentTarget; b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true'); };
+$('#copy').onclick=()=>{ navigator.clipboard?.writeText('https://sabad.ir/#l=eJwrzk1VKMnIzEkFAA'); $('#copy').textContent='کپی شد'; };
+$('#natShare').onclick=()=>{ if(navigator.share) navigator.share({title:'فهرست خرید',url:'https://sabad.ir/#l=eJwrzk1VKMnIzEkFAA'}); else $('#copy').click(); };
 (function(){ const n=Math.sqrt(QRBITS.length), c=5; let r=''; for(let y=0;y<n;y++)for(let x=0;x<n;x++) if(QRBITS[y*n+x]==='1') r+=`M${x*c} ${y*c}h${c}v${c}h-${c}z`;
   $('#qr').innerHTML=`<svg width="${n*c}" height="${n*c}" viewBox="0 0 ${n*c} ${n*c}"><path d="${r}" fill="#1F2421"/></svg>`; })();
 // محل هر قلم + جای سفارشی (از ۱.۱)
@@ -500,6 +521,9 @@ let plTarget=null;
 function openPlace(it){ plTarget=it; $('#plItem').textContent=`«${it.n}» را از کجا می‌خری؟ انتخابت برای دفعه‌های بعد می‌ماند.`;
   $('#plChips').innerHTML=PLACES.map(p=>`<button class="chip" data-p="${p.id}" aria-pressed="${p.id===it.p}">${sym(p.s)}${p.n}</button>`).join('');
   $$('#plChips .chip').forEach(c=>c.onclick=()=>{ plTarget.p=c.dataset.p; renderList([plTarget.id]); closeSheet(); });
+  $('#rpChips').innerHTML=[['norm','عادی'],['always','همیشه'],['never','هیچ‌وقت']].map(([k,l])=>`<button class="chip" data-r="${k}" aria-pressed="${(it.rep||'norm')===k}">${l}</button>`).join('');
+  $$('#rpChips .chip').forEach(c=>c.onclick=()=>{ it.rep=c.dataset.r; $$('#rpChips .chip').forEach(x=>x.setAttribute('aria-pressed',x===c)); $('#rpNote').textContent={norm:'وقتش برسد پیشنهاد می‌کنم.',always:'وقتش برسد خودم اضافه می‌کنم و خبر می‌دهم؛ برگرداندنی است.',never:'دیگر پیشنهادش نمی‌کنم.'}[it.rep]; });
+  $('#rpNote').textContent='';
   openSheet('#shPlace'); }
 $('#plNew').onsubmit=e=>{ e.preventDefault(); const v=$('#plIn').value.trim(); if(!v) return; const p={id:'c'+Date.now(),n:v,s:'drop'}; PLACES.push(p);
   try{localStorage.setItem('ssl-v2-places',JSON.stringify(PLACES.filter(x=>x.id[0]==='c')))}catch(e){} $('#plIn').value=''; plTarget.p=p.id; renderList([plTarget.id]); closeSheet(); };
@@ -526,13 +550,14 @@ function pulse(v){ SH.glow.p=Math.max(SH.glow.p,v); SH.glow.v=0; SH.glow.t=0; wa
 /* صدای دَم: یک خط، کار نه گپ */
 function idleVoice(){ const n=LIST.length; const cnt={}; LIST.forEach(i=>cnt[i.p]=(cnt[i.p]||0)+1); const top=n?place(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]).n:'';
   const lead=!n?'فهرست خالی است. بنویس چه لازم داری.':phase==='night'?`برای فردا ${fa(n)} قلم مانده؛ بیشترش از ${top}.`:`${fa(n)} قلم مانده؛ بیشترش از ${top}.`;
-  const sg=!LIST.some(i=>i.n===SUGG.n)?`<span class="sub"><b>${SUGG.n}</b> ${fa(SUGG.days)} روز است که نیامده.</span><div class="acts"><button class="b-line" id="sgAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${SUGG.n}</button></div>`:'';
+  const sg=!LIST.some(i=>i.n===SUGG.n)?`<span class="sub"><b>${SUGG.n}</b>: ${fa(SUGG.days)} روز گذشته؛ معمولاً هر ${fa(SUGG.M)} روز.</span><div class="acts"><button class="b-line" id="sgAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${SUGG.n}</button></div>`:'';
   voice.innerHTML=`<p>${lead}${sg}</p>`; voice.style.opacity=1; und.innerHTML='';
   const b=$('#sgAdd'); if(b) b.onclick=()=>addItems([{n:SUGG.n,q:1,u:'لیتر',p:'super'}],b); }
-function showUnderstanding(r){ voice.style.opacity=0;
+function sendLabel(r){ const b=$('#send'); if(r&&!r.meal&&r.items.length){ b.classList.add('pill'); b.innerHTML=`افزودن ${r.items.length>1?fa(r.items.length)+' قلم':''}`.trim(); b.setAttribute('aria-label',`افزودن ${r.items.map(i=>i.n).join(' و ')}`); } else { b.classList.remove('pill'); b.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'; b.setAttribute('aria-label',r&&r.meal?'ببین چه لازم است':'بفرست'); } }
+function showUnderstanding(r){ sendLabel(r); voice.style.opacity=0;
   if(!r){ und.innerHTML=''; voice.style.opacity=1; return; }
   if(r.meal) und.innerHTML=`<span class="tok meal">${r.meal} برای ${fa(r.people)} نفر${r.guess?'؟':''} <i>← ${fa(r.items.length)} قلم</i></span>`;
-  else und.innerHTML=r.items.map(i=>`<span class="tok${i.known?'':' unk'}">${i.n} <i>${fa(i.q)} ${i.u}</i></span>`).join('');
+  else und.innerHTML=r.items.map(i=>`<span class="tok${i.known?'':' unk'}">${i.n} <i>${fa(i.q)} ${i.u}${i.known?'':'، ناشناخته'}</i></span>`).join('');
 }
 const q=$('#q');
 q.addEventListener('focus',()=>{ if(state==='idle'){ setState('listen'); showUnderstanding(parse(q.value)); } });
@@ -541,6 +566,7 @@ q.addEventListener('input',()=>{ $('#send').disabled=!q.value.trim(); if(state!=
 $('#ask').onsubmit=e=>{ e.preventDefault(); const r=parse(q.value); if(!r) return; submit(r); };
 // صدا: فقط اگر تشخیص فارسی روی دستگاه باشد؛ در نمونه شبیه‌سازی می‌شود
 let micOn=false, micT=0;
+if(!(('webkitSpeechRecognition' in window)||('SpeechRecognition' in window)||QP.has('voice'))) $('#mic').hidden=true;   // نه غیرفعال، پنهان
 $('#mic').onclick=()=>{ micOn=!micOn; $('#mic').setAttribute('aria-pressed',micOn); if(micOn){ setState('listen'); micT=performance.now(); simulateVoice(); } else { SH.amp.t=0; } };
 function simulateVoice(){ const text='شیر و دو تا نون سنگک'; let i=0; voice.style.opacity=0;
   const tick=()=>{ if(!micOn) return; i=Math.min(text.length,i+1); q.value=text.slice(0,i); $('#send').disabled=false; showUnderstanding(parse(q.value)); if(i<text.length) setTimeout(tick,70+Math.random()*60); };
@@ -561,11 +587,12 @@ function answer(r){
   proposal=r.items.map(it=>({...it,q:scaleQ(it,r.people),on:!it.unsure}));
   $('#trayH').textContent=`${r.meal} برای ${fa(r.people)} نفر`;
   const un=proposal.filter(p=>p.unsure).length;
-  $('#trayMeta').textContent=`${fa(proposal.length)} قلم${un?`؛ ${fa(un)} مورد را مطمئن نیستم و تیک نزدم`:''}.`;
+  $('#trayMeta').textContent=(r.guess?'نفرات را نگفتی؛ ۴ نفر حساب کردم. ':`چرا: دستور ۴‌نفره${r.people!==4?'، ضرب در '+fa(+(r.people/4).toFixed(2)):''}. `)+(un?`${fa(un)} مورد انباری است؛ تیک نزدم.`:'');
   const ul=$('#prop'); ul.innerHTML='';
   proposal.forEach((p,i)=>{ const li=document.createElement('li'); if(p.unsure) li.className='unsure';
     const inList=p.merge&&LIST.find(x=>x.n===p.n);
-    li.innerHTML=`<button class="tg" role="checkbox" aria-checked="${p.on}" aria-label="${p.n}">${CK}</button><div class="nm">${p.n}${p.unsure?`<small>${p.unsure}</small>`:inList?`<small>در فهرستت هست؛ با آن یکی می‌شود.</small>`:''}</div><span class="qt num">${fa(p.q)} ${p.u}</span>`;
+    li.innerHTML=`<button class="tg" role="checkbox" aria-checked="${p.on}" aria-label="${p.n}">${CK}</button><div class="nm">${p.n}${p.unsure?`<small>${p.unsure}</small>`:inList?`<small>در فهرستت هست؛ با آن یکی می‌شود.</small>`:''}</div><span class="qt num"><span class="qv">${fa(p.q)}</span><input class="qe" inputmode="decimal" aria-label="مقدار ${p.n}" value="${fa(p.q)}"> ${p.u}</span>`;
+    li.querySelector('.qe').oninput=e=>{ const v=+toEn(e.target.value).replace('٫','.'); if(v>0){p.q=v; li.querySelector('.qv').textContent=fa(v);} };
     li.querySelector('.tg').onclick=e=>{ p.on=!p.on; e.currentTarget.setAttribute('aria-checked',p.on); countBtn(); };
     ul.appendChild(li); });
   $('#toast').classList.remove('on'); countBtn(); voice.style.opacity=0; und.innerHTML=''; tray.classList.add('on'); setState('answer');
@@ -590,8 +617,9 @@ function stepDrops(now,dt){ drops.forEach(d=>{ if(now<d.at) return;
   drops=drops.filter(d=>!(d.phase===2&&d.r.p<.3)); }
 $('#addAll').onclick=()=>{ const sel=proposal.filter(p=>p.on); addItems(sel,$('#addAll'),true); closeTray(); };
 $('#dropAll').onclick=()=>dropAll();
+$('#editAll').onclick=e=>{ const on=tray.classList.toggle('edit'); e.currentTarget.textContent=on?'تمام':'ویرایش'; if(on) tray.querySelector('.qe')?.focus(); };
 function dropAll(){ closeTray(); toast('باشد، چیزی اضافه نشد'); }
-function closeTray(){ tray.classList.remove('on'); drops=[]; q.value=''; $('#send').disabled=true; setState('idle'); idleVoice(); }
+function closeTray(){ tray.classList.remove('on','edit'); $('#editAll').textContent='ویرایش'; drops=[]; q.value=''; $('#send').disabled=true; setState('idle'); idleVoice(); }
 
 /* افزودن (با ادغام) + جرقه به سمت فهرست + برگرداندن */
 function addItems(items,fromEl,merge){ const before=JSON.parse(JSON.stringify(LIST)); const ids=[]; const merged=[];
