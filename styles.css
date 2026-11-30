@@ -266,6 +266,7 @@ svg{display:block}
   .dock{left:calc(380px + (100vw - 780px)/2);width:min(580px,calc(100vw - 840px))}
 }
 .rm *{animation:none!important;transition-duration:.15s!important}
+.rm .track{transition:none!important}
 .due{position:absolute;inset:0;pointer-events:none}
 .due-p{position:absolute;left:0;top:0;pointer-events:auto;display:inline-flex;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:22px;transform:translate(-50%,-50%);animation:dueIn .52s cubic-bezier(.2,.8,.25,1) backwards;box-shadow:0 6px 18px -14px rgba(31,36,33,.45)}
 .due-p.off{animation:dueOut .22s ease-in forwards;pointer-events:none}

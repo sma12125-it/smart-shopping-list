@@ -10,6 +10,7 @@ export function init(ui) {
       else if (Math.abs(dy) > 12) { s = null; return; }
       else return;
     }
+    if (ui.RM) return;
     trackX.p = trackX.t = Math.max(-2.15, Math.min(0.15, s.base + dx / w.clientWidth));
     trackX.v = 0;
     ui.wake();
