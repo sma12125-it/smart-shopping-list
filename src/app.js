@@ -102,7 +102,7 @@ function toast(msg, id) {
   tt = setTimeout(() => $('#toast').classList.remove('on'), TOAST_MS);
 }
 $('#toastU').onclick = () => {
-  if (undoId) { store.undo(S, undoId, Date.now()); save(); renderAll(); announce('برگشت.'); }
+  if (undoId) { const id = undoId; import('./rewind.js').then(m => { m.undo(S, id, Date.now()); save(); renderAll(); announce('برگشت.'); }); }
   undoId = null;
   $('#toast').classList.remove('on');
 };
@@ -202,9 +202,20 @@ function selTab(id) {
 const mqPhone = matchMedia('(max-width:699px)'), mqRow = matchMedia('(max-width:599px)'), mqDesk = matchMedia('(min-width:1100px)');
 let view = 1;
 const trackX = new Spring(0, 'pane');
+// The back gesture closes the open sheet, drawer or side page instead of leaving the app.
+let popSelf = false;
+const guard = k => { if (history.state?.layer !== k) history.pushState({ layer: k }, ''); };
+const unguard = k => { if (history.state?.layer === k) { popSelf = true; history.back(); } };
+addEventListener('popstate', () => {
+  if (popSelf) popSelf = false;
+  else if (layer?.top()) layer.top()();
+  else if (view !== 1) go(1);
+});
 function go(v, focus = true) {
   if (mqPhone.matches) {
+    const was = view;
     view = Math.max(0, Math.min(2, v));
+    if (view !== was) view === 1 ? unguard('page') : guard('page');
     trackX.t = -view;
     if (RM) { trackX.p = trackX.t; anim($(['#pSide', '#pCore', '#pList'][view]), [{ opacity: 0 }, { opacity: 1 }], 'pane', { fill: 'none' }); }
     app.dataset.v = view;
@@ -337,7 +348,7 @@ function renderDue() {
     };
     const no = () => import('./due.js').then(m => m.notNow(ui, p, items[i]));
     p.querySelector('.x').onclick = no;
-    main.onkeydown = e => { if (e.key === 'Delete') { e.preventDefault(); no(); } };
+    p.onkeydown = e => { if (e.key === 'Delete') { e.preventDefault(); no(); } };
   });
   placeDue();
 }
@@ -481,7 +492,7 @@ const ui = {
   get view() { return view; },
   get glOK() { return glOK; },
   micOn: false, trapped: false, sideOpen: false, drops: [], ask: null, RM, SH, q, voice, und, core, tray, mqPhone,
-  act, toast, announce, renderList, refreshSide, positions, flip, pulse, addRows, openSheet, closeSheet, runAuto, renderDue, placeDue, poolTarget, dueList, trackX, loadListx: () => listxMod(), get listx() { return listx; }, go, reveal, renderAll, setState, wake, idleVoice,
+  act, toast, announce, renderList, refreshSide, positions, flip, pulse, addRows, openSheet, closeSheet, runAuto, renderDue, placeDue, poolTarget, dueList, trackX, guard, unguard, loadListx: () => listxMod(), get listx() { return listx; }, go, reveal, renderAll, setState, wake, idleVoice,
 };
 
 function renderAll() {

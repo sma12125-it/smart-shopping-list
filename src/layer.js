@@ -44,12 +44,14 @@ export function openSheet(id) {
   $('#scrim').classList.add('on');
   slide(sh, [{ transform: 'translate(-50%,105%)' }, { transform: 'translate(-50%,0)' }]);
   trap(sh, closeSheet);
+  ui.guard('sheet');
 }
 
 export function closeSheet() {
   const sh = sheetOpen;
   if (!sh) return;
   sheetOpen = null;
+  ui.unguard('sheet');
   $('#scrim').classList.remove('on');
   slide(sh, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,105%)' }]).finished.then(() => { if (sheetOpen !== sh) sh.style.visibility = 'hidden'; });
   untrap();
@@ -65,17 +67,21 @@ export function openSide() {
   ui.reveal();
   slide(p, [{ transform: 'translateX(-102%)' }, { transform: 'translateX(0)' }]);
   trap(p, closeSide);
+  ui.guard('side');
 }
 
 export function closeSide() {
   if (!ui.sideOpen) return;
   ui.sideOpen = false;
+  ui.unguard('side');
   const p = $('#pSide');
   $('#scrim').classList.remove('on');
   $('#tbSide').setAttribute('aria-expanded', 'false');
   slide(p, [{ transform: 'translateX(0)' }, { transform: 'translateX(-102%)' }]).finished.then(() => { if (!ui.sideOpen) p.classList.remove('open'); });
   untrap();
 }
+
+export const top = () => (sheetOpen ? closeSheet : ui.sideOpen ? closeSide : null);
 
 export function init(context) {
   ui = context;

@@ -1,4 +1,4 @@
-import { CK, PLUS, esc, qtyText } from './fmt.js';
+import { CK, J, PLUS, esc, qtyText } from './fmt.js';
 import { Spring } from './motion.js';
 import { round, toFa as fa, toLatin } from './num.js';
 
@@ -52,7 +52,7 @@ export function merge(ui, payload, { added, changed, removed }, applyShare) {
     ...removed.map(r => line(r.name, r.bought ? 'در گوشیِ دیگر خریده شد' : 'در گوشیِ دیگر حذف شد', true)),
   ];
   const counts = [[added, 'قلم تازه'], [changed, 'تغییر'], [removed, 'خط‌خورده']].filter(([x]) => x.length).map(([x, l]) => `${fa(x.length)} ${l}`).join('، ');
-  openTray(ui, 'فهرستی که برایت فرستادند', `${counts}؛ ${since(payload.at)} فرستاده شده.`, lis, `ادغام ${fa(lis.length)} تغییر`, () => {
+  openTray(ui, 'فهرستی که برایت فرستادند', `چرا: از فهرست مشترکِ ${J(payload.at, { day: 'numeric', month: 'long' })}. ${counts}؛ ${since(payload.at)} فرستاده شده.`, lis, `ادغام ${fa(lis.length)} تغییر`, () => {
     const from = $('#addAll').getBoundingClientRect();
     const before = ui.positions();
     const { id } = ui.act('share', s => applyShare(s, payload), counts);
@@ -63,6 +63,9 @@ export function merge(ui, payload, { added, changed, removed }, applyShare) {
     ui.toast('فهرست‌ها ادغام شد', id);
     ui.refreshSide();
   }, false, { drop: 'فعلاً نه', dropped: 'باشد؛ پیوند را هر وقت خواستی دوباره باز کن' });
+  const h = $('#trayH');
+  h.tabIndex = -1;
+  h.focus();
   ui.announce(`فهرستی که برایت فرستادند: ${counts}. برای ادغام تأیید کن.`);
 }
 

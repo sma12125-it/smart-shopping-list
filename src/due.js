@@ -19,5 +19,5 @@ export function notNow(ui, p, d) {
     else ui.renderDue();
     ui.listx?.extras();
   });
-  (next ?? ui.q).focus();
+  (next ?? document.querySelector(pill ? '#voice' : '#pList')).focus();
 }

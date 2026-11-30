@@ -22,6 +22,7 @@ const ASSETS = [
   'src/num.js',
   'src/pager.js',
   'src/parse.js',
+  'src/rewind.js',
   'src/share.js',
   'src/sheets.js',
   'src/side.js',
@@ -43,7 +44,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

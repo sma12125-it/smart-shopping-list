@@ -32,7 +32,7 @@ svg{display:block}
 .world{position:relative;flex:1;min-height:0}
 .track{position:absolute;top:0;bottom:0;left:0;right:auto;display:flex;direction:ltr;width:300%;will-change:transform}
 .pane{direction:rtl;width:33.3334%;height:100%;position:relative;overflow:hidden}
-.pane-scroll{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px calc(var(--dock) + 24px)}
+.pane-scroll{height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:4px 20px calc(var(--dock) + 24px)}
 
 /* ── هسته ── */
 .pane-core{overflow:visible}
@@ -120,7 +120,7 @@ svg{display:block}
 .gh{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2);padding-bottom:4px}
 .gh svg,.row .pl svg,.chip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .rows{list-style:none}
-.row{display:flex;align-items:center;min-height:56px;border-bottom:1px solid var(--line);gap:4px}
+.row{display:flex;align-items:center;min-height:56px;touch-action:pan-y;border-bottom:1px solid var(--line);gap:4px}
 .row .ck{width:44px;height:44px;display:grid;place-items:center;flex:none;margin-inline-start:-10px}
 .row .ck span{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ink3);display:grid;place-items:center;transition:background .15s,border-color .15s,transform .2s}
 .row .ck svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
@@ -214,6 +214,7 @@ svg{display:block}
 .wk h3 .again{min-height:44px;font-size:13px}
 .wktop{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2);padding:8px 0;border-bottom:1px solid var(--line)}
 .wktop span{flex:1}
+.wktop[hidden]{display:none}
 /* ── برگه‌ها (به‌دام‌اندازی فوکوس) ── */
 .scrim{position:fixed;inset:0;background:rgba(31,36,33,.22);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
 .scrim.on{opacity:1;pointer-events:auto}

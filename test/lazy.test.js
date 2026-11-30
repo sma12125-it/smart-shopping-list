@@ -12,7 +12,7 @@ function graph(entry) {
   return seen;
 }
 
-const LAZY = ['amount.js', 'ask.js', 'chart.js', 'dishes.js', 'due.js', 'history.js', 'inline.js', 'layer.js', 'listx.js', 'money.js', 'pager.js', 'parse.js', 'share.js', 'sheets.js', 'side.js', 'sync.js', 'tray.js', 'voice.js', 'week.js', 'weekly.js'];
+const LAZY = ['amount.js', 'ask.js', 'rewind.js', 'chart.js', 'dishes.js', 'due.js', 'history.js', 'inline.js', 'layer.js', 'listx.js', 'money.js', 'pager.js', 'parse.js', 'share.js', 'sheets.js', 'side.js', 'sync.js', 'tray.js', 'voice.js', 'week.js', 'weekly.js'];
 const BUDGET = 24 * 1024;
 const entries = () => [...readFileSync(new URL('../index.html', import.meta.url), 'utf8').matchAll(/<script type="module" src="src\/([\w-]+\.js)">/g)].map(m => m[1]);
 
@@ -29,8 +29,9 @@ test(`first-load JS (static imports from index.html, gzip -9 per file) stays wit
   assert.ok(bytes <= BUDGET, `${bytes} > ${BUDGET}`);
 });
 
-test('the service worker precaches every module', () => {
+test('the service worker precaches every module, past the HTTP cache', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   for (const f of readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))) assert.ok(sw.includes(`'src/${f}'`), f);
   assert.ok(sw.includes("'vendor/qrcodegen.js'"));
+  assert.match(sw, /addAll\(ASSETS\.map\(u => new Request\(u, \{ cache: 'reload' \}\)\)\)/);
 });

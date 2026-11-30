@@ -44,7 +44,7 @@
         <canvas id="gl" aria-hidden="true"></canvas>
         <div class="fallback" id="fb" aria-hidden="true"></div>
         <div class="understand" id="und" aria-hidden="true"></div>
-        <div class="voice" id="voice" aria-live="polite"></div>
+        <div class="voice" id="voice" aria-live="polite" tabindex="-1"></div>
         <div class="due" id="due" role="group" aria-label="وقتش رسیده"></div>
         <div class="tray" id="tray" role="region" aria-labelledby="trayH">
           <h2 id="trayH"></h2><div class="meta" id="trayMeta"></div>
@@ -57,7 +57,7 @@
       <section class="pane pane-list" id="pList" aria-labelledby="listH" tabindex="-1">
         <div class="pane-scroll">
           <div class="ph"><h2 id="listH">فهرست</h2><span id="listCnt"></span></div>
-          <div class="wktop" id="wkTop"></div>
+          <div class="wktop" id="wkTop" hidden></div>
           <div class="sugg" id="sugg"></div>
           <div id="groups"></div>
           <div class="bought" id="bought"></div>
