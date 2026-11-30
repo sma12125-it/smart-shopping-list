@@ -9,4 +9,4 @@
 - محلی: `python3 -m http.server` در ریشهٔ مخزن و باز کردن `http://localhost:8000/`
 - تست: `node --test`
 
-ساختار: Pages مستقیم از ریشهٔ شاخهٔ main منتشر می‌شود (`src/suggest.js` قاعدهٔ پیشنهاد، `src/store.js` داده روی دستگاه، `src/catalog.js` کاتالوگ و تجزیهٔ ورودی، `src/app.js` رابط). فونت‌ها با مجوز OFL در `fonts/`. با هر انتشار، `VERSION` در `sw.js` را بالا ببر تا کش گوشی‌ها تازه شود.
+ساختار: Pages مستقیم از ریشهٔ شاخهٔ main منتشر می‌شود (`src/suggest.js` قاعدهٔ پیشنهاد، `src/store.js` داده روی دستگاه، `src/catalog.js` کاتالوگ، محل‌ها و تجزیهٔ ورودی، `src/motion.js` فنرها و linear()، `src/app.js` رابط). فونت Vazirmatn با مجوز OFL در `fonts/`. با هر انتشار، `VERSION` در `sw.js` را بالا ببر تا کش گوشی‌ها تازه شود.

@@ -1,4 +1,4 @@
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const CACHE = `smart-shopping-list-${VERSION}`;
 const ASSETS = [
   './',
@@ -7,12 +7,10 @@ const ASSETS = [
   'manifest.webmanifest',
   'src/app.js',
   'src/catalog.js',
+  'src/motion.js',
   'src/store.js',
   'src/suggest.js',
   'fonts/Vazirmatn.woff2',
-  'fonts/Lalezar-Regular.woff2',
-  'fonts/ArefRuqaa-Regular.woff2',
-  'fonts/ArefRuqaa-Bold.woff2',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
