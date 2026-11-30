@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATALOG, addQty, parseEntry, search, toFa } from '../src/catalog.js';
+import { CATALOG, addQty, parseEntry, search } from '../src/catalog.js';
+import { toFa } from '../src/num.js';
 
 test('same unit adds up, different unit stays alongside', () => {
   assert.deepEqual(addQty([[1, 'کیلو']], 2, 'کیلو'), [[3, 'کیلو']]);

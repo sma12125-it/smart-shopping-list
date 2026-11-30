@@ -1,28 +1,40 @@
-import { BASE_PLACES, CATALOG, CUSTOM, CUSTOM_SYMBOLS, addQty, normalize } from './catalog.js';
-import { MERGE_WINDOW, accept, enable, purchase, reject } from './suggest.js';
+import { BASE_PLACES, CATALOG, CATALOG_BY_KEY, CUSTOM, CUSTOM_SYMBOLS, addQty, normalize } from './catalog.js';
+import { MERGE_WINDOW, accept, alwaysDue, enable, interval, purchase, reject } from './suggest.js';
+import { UNDO_LIMIT, diff } from './undo.js';
 
 const KEY = 'smart-shopping-list:v1';
 const LOG_LIMIT = 30;
-const TIMINGS_LIMIT = 200;
-export const SCHEMA = 2;
-export const PLACE_NAME_MAX = 18;
+export const priceOf = rec => rec?.prices?.at(-1) ?? null;
 
-export const blank = () => ({
+export const HISTORY_LIMIT = 5000;
+const TIMINGS_LIMIT = 200;
+export const SCHEMA = 3;
+export const PLACE_NAME_MAX = 18;
+export const TOMB_TTL = 90 * 864e5;
+export const ALWAYS_WHY = 'اضافه شد چون همیشه را زدی';
+
+export const newDevice = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+
+export const blank = (device = newDevice()) => ({
   version: SCHEMA,
+  device,
+  clock: 0,
   list: [],
+  tombs: {},
   items: {},
   places: [],
   log: [],
-  stats: { added: 0, fromSuggestion: 0, accepted: 0, rejected: 0, addMs: [] },
+  history: [],
+  budget: null,
+  undo: [],
+  stats: { added: 0, fromSuggestion: 0, accepted: 0, rejected: 0, addMs: [], fromText: 0, fromDish: 0, cards: 0, cardsUndone: 0 },
   nid: 1,
 });
-
-const catalogByKey = new Map(CATALOG.map(c => [normalize(c.name), c]));
 
 // v1 always stored a place, relative to the v1 catalog. Meat later moved to قصابی;
 // everything else kept the same id. Unknown items defaulted to سوپر.
 const V1_PLACE = { 'مرغ': 'super', 'گوشت چرخ‌کرده': 'super', 'گوشت گوسفندی': 'super' };
-const v1Place = key => V1_PLACE[key] ?? catalogByKey.get(key)?.place ?? CUSTOM.place;
+const v1Place = key => V1_PLACE[key] ?? CATALOG_BY_KEY.get(key)?.place ?? CUSTOM.place;
 
 // A stored place is the user's choice only when it differs from that v1 default.
 function fromV1(data) {
@@ -35,18 +47,36 @@ function fromV1(data) {
   return { ...rest, items, list, places: [], version: 2 };
 }
 
-export function migrate(data) {
-  if (!data || typeof data !== 'object') return blank();
-  const current = (data.version ?? 1) < 2 ? fromV1(data) : data;
-  return { ...blank(), ...current };
+// v2 → v3: full purchase history rebuilt from every tick (quantities where the 30-entry log still has them),
+// rule and price fields, and sharing stamps. Rows already on the list count as changed at migration time.
+function fromV2(data, now) {
+  const device = data.device ?? newDevice();
+  const items = Object.fromEntries(Object.entries(data.items ?? {}).map(([key, r]) => [key, { rule: null, prices: [], autoAt: 0, ...r }]));
+  const logged = new Map((data.log ?? []).map(e => [`${e.key}@${e.t}`, e.qs]));
+  const history = Object.entries(items)
+    .flatMap(([key, r]) => (r.ticks ?? []).map(t => ({ key, name: r.name, qs: logged.get(`${key}@${t}`) ?? null, t, price: null })))
+    .sort((a, b) => b.t - a.t)
+    .slice(0, HISTORY_LIMIT);
+  const list = (data.list ?? []).map(row => ({ ...row, t: now, d: device }));
+  const stats = { ...blank(device).stats, ...data.stats };
+  return { ...data, version: 3, device, clock: now, items, list, history, stats, tombs: {}, budget: null, undo: [] };
 }
 
-export function load(storage = globalThis.localStorage) {
+export function migrate(data, now = Date.now()) {
+  if (!data || typeof data !== 'object') return blank();
+  let s = data;
+  if ((s.version ?? 1) < 2) s = fromV1(s);
+  if (s.version < 3) s = fromV2(s, now);
+  return { ...blank(s.device), ...s };
+}
+
+export function load(storage = globalThis.localStorage, now = Date.now()) {
   try {
     const raw = storage.getItem(KEY);
     if (!raw) return blank();
     const data = JSON.parse(raw);
-    const s = migrate(data);
+    const s = migrate(data, now);
+    for (const [key, tomb] of Object.entries(s.tombs)) if (now - tomb.t > TOMB_TTL) delete s.tombs[key];
     if ((data.version ?? 1) < SCHEMA) save(s, storage);
     return s;
   } catch {
@@ -64,7 +94,7 @@ export const placeById = (s, id) => allPlaces(s).find(p => p.id === id);
 export function placeOf(s, key) {
   const own = s.items[key]?.place;
   if (own && placeById(s, own)) return own;
-  return catalogByKey.get(key)?.place ?? CUSTOM.place;
+  return CATALOG_BY_KEY.get(key)?.place ?? CUSTOM.place;
 }
 
 export function placeNameTaken(s, name) {
@@ -92,40 +122,57 @@ export function entries(s) {
   return own.concat(rest).map(e => ({ ...e, place: placeOf(s, e.key) }));
 }
 
+export const newRecord = (name, c = CATALOG_BY_KEY.get(normalize(name)) ?? CUSTOM) => ({
+  name: c.name ?? name, unit: c.unit, qty: c.qty, place: null, suggest: c.suggest, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0, rule: null, prices: [], autoAt: 0,
+});
+
 function record(s, name) {
   const key = normalize(name);
   if (s.items[key]) return { key, rec: s.items[key], isNew: false };
-  const c = catalogByKey.get(key) ?? CUSTOM;
-  const rec = { name: c.name ?? name, unit: c.unit, qty: c.qty, place: null, suggest: c.suggest, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 };
-  s.items[key] = rec;
-  return { key, rec, isNew: true };
+  s.items[key] = newRecord(name);
+  return { key, rec: s.items[key], isNew: true };
 }
 
-export function add(s, { name, qty, unit, place }, { fromSuggestion = false, ms, counted = true } = {}) {
+// Hybrid clock: never behind wall time, always ahead of anything already seen, so local edits beat merged ones.
+export function stamp(s, now) {
+  s.clock = Math.max(now, s.clock + 1);
+  return { t: s.clock, d: s.device };
+}
+
+const SOURCES = { text: 'fromText', dish: 'fromDish' };
+
+export function add(s, { name, qty, unit, place }, { fromSuggestion = false, ms, counted = true, source, now = Date.now() } = {}) {
   const { key, rec, isNew } = record(s, name);
   if (place) setPlace(s, key, place);
   const q = qty ?? rec.qty;
   const u = unit ?? rec.unit;
-  const existing = s.list.find(i => i.key === key);
-  if (existing) existing.qs = addQty(existing.qs, q, u);
-  else s.list.push({ id: s.nid++, key, qs: [[q, u]] });
+  let row = s.list.find(i => i.key === key);
+  const merged = !!row;
+  if (row) row.qs = addQty(row.qs, q, u);
+  else s.list.push(row = { id: s.nid++, key, qs: [[q, u]] });
+  Object.assign(row, stamp(s, now));
+  delete s.tombs[key];
   if (counted) s.stats.added++;
   if (fromSuggestion) s.stats.fromSuggestion++;
+  if (SOURCES[source]) s.stats[SOURCES[source]]++;
   if (ms > 0) s.stats.addMs = [...s.stats.addMs, Math.round(ms)].slice(-TIMINGS_LIMIT);
-  return { key, rec, isNew, merged: !!existing, id: existing?.id ?? s.nid - 1 };
+  return { key, rec, isNew, merged, id: row.id };
 }
 
 export function check(s, id, now) {
   const item = s.list.find(i => i.id === id);
   if (!item) return;
   const rec = s.items[item.key];
+  const price = priceOf(rec);
   s.list = s.list.filter(i => i !== item);
   s.log = [{ key: item.key, qs: item.qs, t: now, rejects: rec.rejects }, ...s.log].slice(0, LOG_LIMIT);
+  s.history = [{ key: item.key, name: rec.name, qs: item.qs, t: now, price: price && { v: price.v, u: price.u } }, ...s.history].slice(0, HISTORY_LIMIT);
   s.items[item.key] = purchase(rec, now);
+  s.tombs[item.key] = { ...stamp(s, now), bought: true };
 }
 
 // Bringing back something ticked under 12 hours ago undoes that tick, including its reset of the
-// rejection streak; older ticks stay as history. Either way it is not a new addition.
+// rejection streak and its history entry; older ticks stay as history. Either way it is not a new addition.
 export function restore(s, index, now) {
   const [entry] = s.log.splice(index, 1);
   if (!entry) return;
@@ -133,12 +180,16 @@ export function restore(s, index, now) {
   if (now - entry.t < MERGE_WINDOW) {
     rec.ticks = rec.ticks.filter(t => t !== entry.t);
     rec.rejects = entry.rejects ?? rec.rejects;
+    s.history = s.history.filter(h => h.key !== entry.key || h.t !== entry.t);
   }
-  for (const [qty, unit] of entry.qs) add(s, { name: rec.name, qty, unit }, { counted: false });
+  for (const [qty, unit] of entry.qs) add(s, { name: rec.name, qty, unit }, { counted: false, now });
 }
 
-export function remove(s, id) {
-  s.list = s.list.filter(i => i.id !== id);
+export function remove(s, id, now = Date.now()) {
+  const item = s.list.find(i => i.id === id);
+  if (!item) return;
+  s.list = s.list.filter(i => i !== item);
+  s.tombs[item.key] = stamp(s, now);
 }
 
 export function setUsual(s, key, days) {
@@ -163,3 +214,38 @@ export function rejectSuggestion(s, key, now) {
 }
 
 export const suggestable = s => Object.entries(s.items).map(([key, r]) => ({ ...r, name: key }));
+
+export const lookup = s => key => s.items[key] ?? CATALOG_BY_KEY.get(key);
+
+// «انجام بده»: the only way a card changes the list.
+export function applyCard(s, rows, { source, now = Date.now() } = {}) {
+  s.stats.cards++;
+  return rows.filter(r => r.checked).map(r => add(s, { name: r.name, qty: r.qty, unit: r.unit }, { source, now }));
+}
+
+export function setRule(s, key, rule) {
+  const rec = s.items[key];
+  rec.rule = rule === 'always' || rule === 'never' ? rule : null;
+  return { ask: rec.rule === 'always' && interval(rec) === null };
+}
+
+export function autoAdd(s, now) {
+  const inList = new Set(s.list.map(i => i.key));
+  return alwaysDue(suggestable(s), { now, inList }).map(({ name: key }) => {
+    add(s, { name: s.items[key].name }, { now });
+    s.items[key].autoAt = now;
+    return { key, name: s.items[key].name, why: ALWAYS_WHY };
+  });
+}
+
+const UNDO_SKIP = ['undo', 'clock', 'nid', 'device', 'version'];
+
+// Runs one confirmed action and keeps its inverse patch (with a label for «کارهای اخیر»); the last 20 stay undoable.
+export function act(s, kind, fn, now = Date.now(), label = '') {
+  const before = structuredClone({ ...s, undo: null });
+  const result = fn(s);
+  const patch = diff(before, s, UNDO_SKIP);
+  if (Object.keys(patch).length) s.undo = [...s.undo, { id: (s.undo.at(-1)?.id ?? 0) + 1, kind, label, t: now, patch }].slice(-UNDO_LIMIT);
+  return result;
+}
+

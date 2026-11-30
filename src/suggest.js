@@ -35,17 +35,34 @@ export function interval(item) {
   return item.usualDays > 0 ? item.usualDays : null;
 }
 
+function due(item, now) {
+  const last = purchases(item.ticks).at(-1);
+  const M = interval(item);
+  if (last === undefined || !M) return null;
+  const days = (now - last) / DAY;
+  return days >= DUE_AT * M - EPSILON ? { name: item.name, days, M, lag: days / M, last } : null;
+}
+
+// «همیشه» and «هیچ‌وقت» items never become suggestion cards.
 export function suggestions(items, { now, inList = new Set() }) {
-  const due = [];
+  const out = [];
   for (const item of items) {
-    if (!item.suggest || inList.has(item.name) || item.snoozeUntil > now) continue;
-    const last = purchases(item.ticks).at(-1);
-    const M = interval(item);
-    if (last === undefined || !M) continue;
-    const days = (now - last) / DAY;
-    if (days >= DUE_AT * M - EPSILON) due.push({ name: item.name, days, M, lag: days / M });
+    if (!item.suggest || item.rule || inList.has(item.name) || item.snoozeUntil > now) continue;
+    const d = due(item, now);
+    if (d) out.push(d);
   }
-  return due.sort((a, b) => b.lag - a.lag).slice(0, MAX_SUGGESTIONS);
+  return out.sort((a, b) => b.lag - a.lag).slice(0, MAX_SUGGESTIONS);
+}
+
+// «همیشه» items that are due go straight onto the list, once per purchase cycle; «فعلاً نه» does not stop them.
+export function alwaysDue(items, { now, inList = new Set() }) {
+  const out = [];
+  for (const item of items) {
+    if (item.rule !== 'always' || inList.has(item.name)) continue;
+    const d = due(item, now);
+    if (d && !(item.autoAt >= d.last)) out.push(d);
+  }
+  return out;
 }
 
 export function reject(item, now) {

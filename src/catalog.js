@@ -1,3 +1,5 @@
+import { toLatin } from './num.js';
+
 export const SYMBOLS = {
   bag: '<path d="M5 8.5h14l-1.2 11.5H6.2z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
   leaf: '<path d="M12 21C6.5 17 6.5 8 12 3c5.5 5 5.5 14 0 18z"/><path d="M12 7v14"/>',
@@ -30,6 +32,10 @@ const ROWS = [
   ['شکر', 'کیلو', 1, 'super', true], ['نمک', 'بسته', 1, 'super', true], ['رب گوجه', 'قوطی', 1, 'super', true],
   ['ماکارونی', 'بسته', 1, 'super', true], ['عدس', 'کیلو', 1, 'super', true], ['لوبیا', 'کیلو', 1, 'super', true],
   ['نخود', 'کیلو', 1, 'super', true], ['لپه', 'کیلو', 1, 'super', true], ['زردچوبه', 'بسته', 1, 'super', true],
+  ['لوبیا قرمز', 'کیلو', 1, 'super', true], ['لوبیا سفید', 'کیلو', 1, 'super', true], ['لیمو عمانی', 'عدد', 10, 'super', true],
+  ['گردو', 'کیلو', 0.5, 'super', true], ['کشمش', 'کیلو', 0.5, 'super', true], ['زرشک', 'کیلو', 0.25, 'super', true],
+  ['رب انار', 'شیشه', 1, 'super', true], ['کشک', 'شیشه', 1, 'super', true], ['زعفران', 'گرم', 1, 'super', true],
+  ['سماق', 'بسته', 1, 'super', true], ['نعناع خشک', 'بسته', 1, 'super', true], ['کنسرو لوبیا', 'قوطی', 2, 'super', true],
   ['آب معدنی', 'بطری', 6, 'super', true], ['نوشابه', 'بطری', 1, 'super', true], ['کنسرو تن ماهی', 'قوطی', 2, 'super', true],
   ['مربا', 'شیشه', 1, 'super', true], ['عسل', 'شیشه', 1, 'super', true], ['خرما', 'بسته', 1, 'super', true],
   ['بیسکویت', 'بسته', 1, 'super', true], ['شیرینی', 'جعبه', 1, 'super', false], ['دستمال کاغذی', 'بسته', 1, 'super', true],
@@ -43,7 +49,7 @@ const ROWS = [
   ['لیمو ترش', 'کیلو', 1, 'meydan', true], ['گوجه‌فرنگی', 'کیلو', 1, 'meydan', false], ['خیار', 'کیلو', 1, 'meydan', false],
   ['بادمجان', 'کیلو', 1, 'meydan', false], ['کدو', 'کیلو', 1, 'meydan', false], ['فلفل دلمه', 'کیلو', 1, 'meydan', false],
   ['هویج', 'کیلو', 1, 'meydan', false], ['کاهو', 'عدد', 1, 'meydan', false], ['سبزی خوردن', 'بسته', 1, 'meydan', false],
-  ['سبزی قورمه', 'کیلو', 1, 'meydan', false], ['سبزی آش', 'کیلو', 1, 'meydan', false], ['شوید', 'بسته', 1, 'meydan', false],
+  ['سبزی قورمه', 'کیلو', 1, 'meydan', false], ['سبزی آش', 'کیلو', 1, 'meydan', false], ['سبزی کوکو', 'کیلو', 1, 'meydan', false], ['شوید', 'بسته', 1, 'meydan', false],
   ['جعفری', 'بسته', 1, 'meydan', false], ['گشنیز', 'بسته', 1, 'meydan', false], ['سیب', 'کیلو', 1, 'meydan', false],
   ['پرتقال', 'کیلو', 1, 'meydan', false], ['موز', 'کیلو', 1, 'meydan', false], ['انار', 'کیلو', 1, 'meydan', false],
   ['هندوانه', 'عدد', 1, 'meydan', false], ['خربزه', 'عدد', 1, 'meydan', false],
@@ -53,12 +59,9 @@ export const CATALOG = ROWS.map(([name, unit, qty, place, suggest]) => ({ name, 
 
 export const CUSTOM = { unit: 'عدد', qty: 1, place: 'super', suggest: true };
 
-const FA = '۰۱۲۳۴۵۶۷۸۹';
-const AR = '٠١٢٣٤٥٦٧٨٩';
-export const toLatin = s => s.replace(/[۰-۹٠-٩]/g, d => String(FA.includes(d) ? FA.indexOf(d) : AR.indexOf(d))).replace('٫', '.');
-export const toFa = v => String(v).replace(/\d/g, d => FA[d]).replace('.', '٫');
-
 export const normalize = s => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s]+/g, ' ').trim();
+export const CATALOG_BY_KEY = new Map(CATALOG.map(c => [normalize(c.name), c]));
+
 export const clean = s => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
 
 // «گوجه ۲ کیلو» → { name: 'گوجه', qty: 2, unit: 'کیلو' }

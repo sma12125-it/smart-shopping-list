@@ -1,15 +1,41 @@
-const VERSION = '1.1.1';
+const VERSION = '2.0.1';
 const CACHE = `smart-shopping-list-${VERSION}`;
 const ASSETS = [
   './',
   'index.html',
   'styles.css',
   'manifest.webmanifest',
+  'src/amount.js',
   'src/app.js',
+  'src/ask.js',
   'src/catalog.js',
+  'src/chart.js',
+  'src/dishes.js',
+  'src/due.js',
+  'src/fmt.js',
+  'src/history.js',
+  'src/inline.js',
+  'src/layer.js',
+  'src/listx.js',
+  'src/money.js',
   'src/motion.js',
+  'src/num.js',
+  'src/pager.js',
+  'src/parse.js',
+  'src/rewind.js',
+  'src/share.js',
+  'src/sheets.js',
+  'src/side.js',
   'src/store.js',
   'src/suggest.js',
+  'src/sync.js',
+  'src/tray.js',
+  'src/undo.js',
+  'src/voice.js',
+  'src/water.js',
+  'src/week.js',
+  'src/weekly.js',
+  'vendor/qrcodegen.js',
   'fonts/Vazirmatn.woff2',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -18,7 +44,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
