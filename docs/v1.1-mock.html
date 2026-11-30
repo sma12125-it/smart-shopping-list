@@ -17,6 +17,7 @@
   --line:#E4DED4;    /* خط مو */
   --acc:#A3243B;     /* انار — تنها رنگ تأکید ۶٫۸:۱ */
   --acc-tint:#F6E9EA;
+  --sugg-bg:#FCF6F5;  /* زمینهٔ پیشنهاد: ثانوی، کم‌رنگ‌تر از فهرست */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
   --r-row:0;--r-chip:999px;--r-tray:28px;--r-btn:14px;
 }
@@ -40,11 +41,11 @@ svg{display:block}
 .ib:active{background:rgba(31,29,26,.06)}
 
 /* پیشنهاد */
-.sugg{margin:var(--s5) 0 var(--s2);padding:var(--s4) var(--s5) var(--s2);background:var(--acc-tint);position:relative}
+.sugg{margin:var(--s5) 0 var(--s2);padding:var(--s4) var(--s5) var(--s2);background:var(--sugg-bg);position:relative}
 .sugg-h{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;color:var(--acc);margin-bottom:var(--s2)}
 .breath{width:10px;height:10px;border-radius:50%;background:var(--acc);position:relative}
 .breath::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--acc);opacity:.35}
-.srow{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:var(--s1);padding:var(--s3) 0;border-top:1px solid rgba(163,36,59,.14);transform-origin:right center}
+.srow{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:var(--s1);padding:var(--s3) 0;border-top:1px solid rgba(163,36,59,.08);transform-origin:right center}
 .srow:first-of-type{border-top:0}
 .srow .nm{font-size:17px}
 .srow .nm span{color:var(--ink-2);font-weight:300;font-size:15px;margin-inline-start:6px}
@@ -54,6 +55,9 @@ svg{display:block}
 .b-acc{height:38px;padding:0 14px;border-radius:var(--r-btn);background:var(--acc);color:#fff;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:transform .15s}
 .b-acc:active{transform:scale(.96)}
 .b-acc:disabled{background:#D9D3CA;color:#fff;cursor:default}
+.b-line{height:38px;padding:0 14px;border-radius:var(--r-btn);background:transparent;border:1px solid var(--acc);color:var(--acc);font-size:14px;font-weight:400;display:inline-flex;align-items:center;gap:6px;transition:background .2s,transform .15s}
+.b-line:active{background:var(--acc-tint);transform:scale(.96)}
+.b-line:disabled{border-color:#D9D3CA;color:var(--ink-3)}
 .b-ghost{height:38px;padding:0 10px;font-size:14px;color:var(--ink-2);border-radius:var(--r-btn)}
 .b-ghost:active{background:rgba(31,29,26,.06)}
 
@@ -399,7 +403,7 @@ function renderSugg(){
   list.forEach(s=>{
     const d=document.createElement('div'); d.className='srow'; d.dataset.k='s-'+s.n;
     d.innerHTML=`<div class="nm">${s.n}<span>${fa(s.q)} ${s.u}</span></div>
-      <button class="b-acc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>اضافه کن</button>
+      <button class="b-line"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>اضافه کن</button>
       <button class="b-ghost">فعلاً نه</button>
       <div class="meta">${fa(s.days)} روز از خرید قبلی، معمولاً هر ${fa(s.M)} روز<span class="prog"><i style="width:${Math.min(100,Math.round(s.days/s.M*100))}%"></i></span></div>`;
     const [a,n]=d.querySelectorAll('button');
