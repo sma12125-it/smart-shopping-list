@@ -89,3 +89,13 @@ export function parse(text, lookup = catalogLookup) {
   if (out.unclear.length) out.ask = `منظورت از «${toFa(out.unclear[0])}» چه بود؟`;
   return out;
 }
+
+// Free text → card. Dish rows for «هیچ‌وقت» items are left out and listed in `skipped`.
+export function understand(s, text) {
+  const card = parse(text, key => s.items[key] ?? CATALOG_BY_KEY.get(key));
+  for (const dish of card.dishes) {
+    dish.skipped = dish.rows.filter(r => s.items[r.key]?.rule === 'never').map(r => r.name);
+    dish.rows = dish.rows.filter(r => s.items[r.key]?.rule !== 'never');
+  }
+  return card;
+}

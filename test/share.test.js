@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PREFIX, TOMB_TTL, decode, encode, merge, qr } from '../src/share.js';
-import { add, applyShare, blank, check, price, readShare, remove, shareLink } from '../src/store.js';
+import { PREFIX, decode, encode, merge, qr } from '../src/share.js';
+import { TOMB_TTL, add, blank, check, price, remove } from '../src/store.js';
+import { applyShare, readShare, shareLink } from '../src/sync.js';
 import { CATALOG } from '../src/catalog.js';
 
 const T = Date.UTC(2026, 10, 1);

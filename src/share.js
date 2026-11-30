@@ -1,6 +1,5 @@
 export const PREFIX = '#s=';
 export const FORMAT = 1;
-export const TOMB_TTL = 90 * 864e5;
 export const MAX_SKEW = 864e5;
 export const QR_MAX_VERSION = 25;
 

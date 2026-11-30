@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_PEOPLE, parse } from '../src/parse.js';
-import { add, blank, setRule, understand } from '../src/store.js';
+import { MAX_PEOPLE, parse, understand } from '../src/parse.js';
+import { add, blank, setRule } from '../src/store.js';
 
 const rows = text => parse(text).rows.map(r => [r.name, r.qty, r.unit, r.known]);
 
