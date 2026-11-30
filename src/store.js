@@ -1,23 +1,44 @@
-import { CATALOG, CUSTOM, addQty, normalize } from './catalog.js';
+import { BASE_PLACES, CATALOG, CUSTOM, CUSTOM_SYMBOLS, addQty, normalize } from './catalog.js';
 import { MERGE_WINDOW, accept, enable, purchase, reject } from './suggest.js';
 
 const KEY = 'smart-shopping-list:v1';
 const LOG_LIMIT = 30;
 const TIMINGS_LIMIT = 200;
+export const SCHEMA = 2;
+export const PLACE_NAME_MAX = 18;
 
 export const blank = () => ({
+  version: SCHEMA,
   list: [],
   items: {},
+  places: [],
   log: [],
   stats: { added: 0, fromSuggestion: 0, accepted: 0, rejected: 0, addMs: [] },
   nid: 1,
-  menuSeen: false,
 });
+
+const catalogByKey = new Map(CATALOG.map(c => [normalize(c.name), c]));
+
+// v1 copied the catalog place onto every item and row; only a different value was the user's own choice.
+function fromV1(data) {
+  const items = Object.fromEntries(Object.entries(data.items ?? {}).map(([key, { place, ...r }]) => {
+    const own = place && place !== catalogByKey.get(key)?.place && place !== CUSTOM.place ? place : null;
+    return [key, { ...r, place: own }];
+  }));
+  const list = (data.list ?? []).map(({ place, ...row }) => row);
+  const { menuSeen, ...rest } = data;
+  return { ...rest, items, list, places: [], version: 2 };
+}
+
+export function migrate(data) {
+  if (!data || typeof data !== 'object') return blank();
+  const current = (data.version ?? 1) < 2 ? fromV1(data) : data;
+  return { ...blank(), ...current };
+}
 
 export function load(storage = globalThis.localStorage) {
   try {
-    const saved = JSON.parse(storage.getItem(KEY));
-    return saved ? { ...blank(), ...saved } : blank();
+    return migrate(JSON.parse(storage.getItem(KEY)));
   } catch {
     return blank();
   }
@@ -25,32 +46,59 @@ export function load(storage = globalThis.localStorage) {
 
 export const save = (s, storage = globalThis.localStorage) => storage.setItem(KEY, JSON.stringify(s));
 
-const catalogByKey = new Map(CATALOG.map(c => [normalize(c.name), c]));
+export const allPlaces = s => [...BASE_PLACES, ...s.places];
 
-// Autocomplete source: the user's own items (with their place and unit) ahead of the catalog.
+export const placeById = (s, id) => allPlaces(s).find(p => p.id === id);
+
+// The user's choice wins over the catalog default; an unknown or removed place falls back.
+export function placeOf(s, key) {
+  const own = s.items[key]?.place;
+  if (own && placeById(s, own)) return own;
+  return catalogByKey.get(key)?.place ?? CUSTOM.place;
+}
+
+export function placeNameTaken(s, name) {
+  const n = normalize(name);
+  return allPlaces(s).some(p => normalize(p.name) === n);
+}
+
+export function addPlace(s, name, sym) {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  if (!clean || clean.length > PLACE_NAME_MAX || placeNameTaken(s, clean)) return null;
+  const place = { id: `c${Date.now().toString(36)}${s.places.length}`, name: clean, sym: CUSTOM_SYMBOLS.includes(sym) ? sym : CUSTOM_SYMBOLS[0] };
+  s.places.push(place);
+  return place;
+}
+
+export function setPlace(s, key, place) {
+  if (s.items[key] && placeById(s, place)) s.items[key].place = place;
+}
+
+// Autocomplete source: the user's own items ahead of the catalog, each with its effective place.
 export function entries(s) {
-  const own = Object.entries(s.items).map(([key, r]) => ({ key, name: r.name, unit: r.unit, qty: r.qty, place: r.place }));
+  const own = Object.entries(s.items).map(([key, r]) => ({ key, name: r.name, unit: r.unit, qty: r.qty }));
   const ownKeys = new Set(own.map(e => e.key));
-  return own.concat(CATALOG.filter(c => !ownKeys.has(normalize(c.name))));
+  const rest = CATALOG.filter(c => !ownKeys.has(normalize(c.name))).map(c => ({ ...c, key: normalize(c.name) }));
+  return own.concat(rest).map(e => ({ ...e, place: placeOf(s, e.key) }));
 }
 
 function record(s, name) {
   const key = normalize(name);
   if (s.items[key]) return { key, rec: s.items[key], isNew: false };
   const c = catalogByKey.get(key) ?? CUSTOM;
-  const rec = { name: c.name ?? name, unit: c.unit, qty: c.qty, place: c.place, suggest: c.suggest, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 };
+  const rec = { name: c.name ?? name, unit: c.unit, qty: c.qty, place: null, suggest: c.suggest, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 };
   s.items[key] = rec;
   return { key, rec, isNew: true };
 }
 
 export function add(s, { name, qty, unit, place }, { fromSuggestion = false, ms, counted = true } = {}) {
   const { key, rec, isNew } = record(s, name);
-  if (place && isNew) rec.place = place;
+  if (place) setPlace(s, key, place);
   const q = qty ?? rec.qty;
   const u = unit ?? rec.unit;
   const existing = s.list.find(i => i.key === key);
   if (existing) existing.qs = addQty(existing.qs, q, u);
-  else s.list.push({ id: s.nid++, key, place: rec.place, qs: [[q, u]] });
+  else s.list.push({ id: s.nid++, key, qs: [[q, u]] });
   if (counted) s.stats.added++;
   if (fromSuggestion) s.stats.fromSuggestion++;
   if (ms > 0) s.stats.addMs = [...s.stats.addMs, Math.round(ms)].slice(-TIMINGS_LIMIT);
@@ -60,30 +108,27 @@ export function add(s, { name, qty, unit, place }, { fromSuggestion = false, ms,
 export function check(s, id, now) {
   const item = s.list.find(i => i.id === id);
   if (!item) return;
+  const rec = s.items[item.key];
   s.list = s.list.filter(i => i !== item);
-  s.items[item.key] = purchase(s.items[item.key], now);
-  s.log = [{ key: item.key, qs: item.qs, t: now }, ...s.log].slice(0, LOG_LIMIT);
+  s.log = [{ key: item.key, qs: item.qs, t: now, rejects: rec.rejects }, ...s.log].slice(0, LOG_LIMIT);
+  s.items[item.key] = purchase(rec, now);
 }
 
-// Bringing back something ticked under 12 hours ago undoes that tick; older ticks stay as history.
-// It is not a new addition, so the success counters stay untouched.
+// Bringing back something ticked under 12 hours ago undoes that tick, including its reset of the
+// rejection streak; older ticks stay as history. Either way it is not a new addition.
 export function restore(s, index, now) {
   const [entry] = s.log.splice(index, 1);
   if (!entry) return;
   const rec = s.items[entry.key];
-  if (now - entry.t < MERGE_WINDOW) rec.ticks = rec.ticks.filter(t => t !== entry.t);
+  if (now - entry.t < MERGE_WINDOW) {
+    rec.ticks = rec.ticks.filter(t => t !== entry.t);
+    rec.rejects = entry.rejects ?? rec.rejects;
+  }
   for (const [qty, unit] of entry.qs) add(s, { name: rec.name, qty, unit }, { counted: false });
 }
 
 export function remove(s, id) {
   s.list = s.list.filter(i => i.id !== id);
-}
-
-export function setPlace(s, id, place) {
-  const item = s.list.find(i => i.id === id);
-  if (!item) return;
-  item.place = place;
-  s.items[item.key].place = place;
 }
 
 export function setUsual(s, key, days) {

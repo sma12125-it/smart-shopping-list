@@ -1,8 +1,24 @@
-export const PLACES = {
-  meydan: { name: 'میدان تره‌بار', color: '#2F6B3A', icon: '<path d="M12 21c-5-2-7-7-6-13 4 0 7 2 8 6"/><path d="M12 21c3-3 6-8 5-14-3 1-5 3-5 7"/>' },
-  nanvai: { name: 'نانوایی', color: '#8A4B1E', icon: '<path d="M3 15c0-5 4-8 9-8s9 3 9 8c0 2-1 3-3 3H6c-2 0-3-1-3-3z"/><path d="M8 11l1 4M12 10v5M16 11l-1 4"/>' },
-  super: { name: 'سوپر محل', color: '#B3301C', icon: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>' },
+export const SYMBOLS = {
+  bag: '<path d="M5 8.5h14l-1.2 11.5H6.2z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
+  leaf: '<path d="M12 21C6.5 17 6.5 8 12 3c5.5 5 5.5 14 0 18z"/><path d="M12 7v14"/>',
+  bread: '<path d="M3.5 15.5a8.5 6.5 0 0 1 17 0v1a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 11l-1 3M13 10.5V14M16.5 11.5l.5 2.5"/>',
+  cleaver: '<path d="M4 5h11v10H4z"/><circle cx="7.5" cy="8.5" r="1.2"/><path d="M15 9.5h5"/>',
+  circle: '<circle cx="12" cy="12" r="7.5"/>',
+  star: '<path d="M6.5 6.5h11v11h-11z"/><path d="M12 4.2l7.8 7.8-7.8 7.8L4.2 12z"/>',
+  tri: '<path d="M12 4.5l8 14H4z"/>',
+  rhombus: '<path d="M12 3.5l6 8.5-6 8.5-6-8.5z"/>',
+  moon: '<path d="M15.5 4.5a8 8 0 1 0 4 12.8A6.5 6.5 0 0 1 15.5 4.5z"/>',
+  drop: '<path d="M12 3.5c3.5 4.5 6 7.7 6 10.5a6 6 0 0 1-12 0c0-2.8 2.5-6 6-10.5z"/>',
 };
+
+export const CUSTOM_SYMBOLS = ['circle', 'star', 'tri', 'rhombus', 'moon', 'drop'];
+
+export const BASE_PLACES = [
+  { id: 'meydan', name: 'تره‌بار', sym: 'leaf' },
+  { id: 'nanvai', name: 'نانوایی', sym: 'bread' },
+  { id: 'ghassabi', name: 'قصابی', sym: 'cleaver' },
+  { id: 'super', name: 'سوپر', sym: 'bag' },
+];
 
 // [name, unit, default quantity, place, suggestions on by default]
 // Herbs, cooking vegetables, fruit and meat follow the week's menu, not running out: off.
@@ -19,7 +35,7 @@ const ROWS = [
   ['بیسکویت', 'بسته', 1, 'super', true], ['شیرینی', 'جعبه', 1, 'super', false], ['دستمال کاغذی', 'بسته', 1, 'super', true],
   ['مایع ظرفشویی', 'بطری', 1, 'super', true], ['پودر لباسشویی', 'بسته', 1, 'super', true], ['شامپو', 'بطری', 1, 'super', true],
   ['صابون', 'عدد', 1, 'super', true], ['خمیر دندان', 'عدد', 1, 'super', true], ['کیسه زباله', 'بسته', 1, 'super', true],
-  ['مرغ', 'کیلو', 1, 'super', false], ['گوشت چرخ‌کرده', 'کیلو', 1, 'super', false], ['گوشت گوسفندی', 'کیلو', 1, 'super', false],
+  ['مرغ', 'کیلو', 1, 'ghassabi', false], ['گوشت چرخ‌کرده', 'کیلو', 1, 'ghassabi', false], ['گوشت گوسفندی', 'کیلو', 1, 'ghassabi', false],
   ['ماهی', 'کیلو', 1, 'super', false], ['سوسیس', 'بسته', 1, 'super', false],
   ['سنگک', 'عدد', 2, 'nanvai', true], ['بربری', 'عدد', 1, 'nanvai', true], ['لواش', 'بسته', 1, 'nanvai', true],
   ['تافتون', 'عدد', 2, 'nanvai', true], ['نان تست', 'بسته', 1, 'nanvai', true],

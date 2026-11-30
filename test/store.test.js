@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { add, blank, check, restore, setPlace, acceptSuggestion, rejectSuggestion, toggleSuggest } from '../src/store.js';
+import { add, addPlace, allPlaces, blank, check, entries, load, migrate, placeOf, rejectSuggestion, restore, save, setPlace, acceptSuggestion, toggleSuggest, SCHEMA } from '../src/store.js';
 
 const T = Date.UTC(2026, 0, 1);
 
@@ -12,17 +12,6 @@ test('adding twice merges into one row', () => {
   assert.equal(b.merged, true);
   assert.equal(s.list.length, 1);
   assert.deepEqual(s.list[0].qs, [[1, 'لیتر'], [2, 'بسته']]);
-});
-
-test('unknown items use defaults and remember a changed place', () => {
-  const s = blank();
-  const { id, key } = add(s, { name: 'زعفران' });
-  assert.equal(s.list[0].place, 'super');
-  setPlace(s, id, 'meydan');
-  check(s, id, T);
-  add(s, { name: 'زعفران' });
-  assert.equal(s.list[0].place, 'meydan');
-  assert.deepEqual(s.items[key].ticks, [T]);
 });
 
 test('restoring a fresh tick undoes it; an old one stays as history', () => {
@@ -72,4 +61,139 @@ test('bringing an item back from bought does not count as a new addition', () =>
   restore(s, 0, T + 2 * 864e5);
   assert.equal(s.stats.added, 2);
   assert.equal(s.list.length, 2);
+});
+
+test('un-ticking within 12 hours restores the previous rejection streak', () => {
+  const s = blank();
+  const { id, key } = add(s, { name: 'کره' });
+  check(s, id, T);
+  s.items[key].usualDays = 7;
+  rejectSuggestion(s, key, T + 6 * 864e5);
+  rejectSuggestion(s, key, T + 17 * 864e5);
+  check(s, add(s, { name: 'کره' }).id, T + 20 * 864e5);
+  assert.equal(s.items[key].rejects, 0);
+  restore(s, 0, T + 20 * 864e5 + 3600e3);
+  assert.equal(s.items[key].rejects, 2);
+  assert.equal(rejectSuggestion(s, key, T + 21 * 864e5).suggest, false);
+});
+
+test('un-ticking after 12 hours keeps the purchase and its reset', () => {
+  const s = blank();
+  const { id, key } = add(s, { name: 'کره' });
+  s.items[key].rejects = 2;
+  check(s, id, T);
+  restore(s, 0, T + 13 * 3600e3);
+  assert.equal(s.items[key].rejects, 0);
+  assert.deepEqual(s.items[key].ticks, [T]);
+});
+
+test('place precedence: user choice over catalog default over «سوپر»', () => {
+  const s = blank();
+  const chicken = add(s, { name: 'مرغ' }).key;
+  const saffron = add(s, { name: 'زعفران' }).key;
+  assert.equal(placeOf(s, chicken), 'ghassabi');
+  assert.equal(placeOf(s, saffron), 'super');
+  setPlace(s, chicken, 'super');
+  assert.equal(placeOf(s, chicken), 'super');
+  assert.equal(entries(s).find(e => e.key === chicken).place, 'super');
+});
+
+test('a place chosen while adding becomes the item\'s place, also on merge', () => {
+  const s = blank();
+  const { key } = add(s, { name: 'نان تست', place: 'super' });
+  assert.equal(placeOf(s, key), 'super');
+  add(s, { name: 'نان تست', place: 'nanvai' });
+  assert.equal(placeOf(s, key), 'nanvai');
+  add(s, { name: 'نان تست' });
+  assert.equal(placeOf(s, key), 'nanvai');
+});
+
+test('unknown place ids are ignored and fall back to the default', () => {
+  const s = blank();
+  const { key } = add(s, { name: 'سنگک' });
+  setPlace(s, key, 'nope');
+  assert.equal(placeOf(s, key), 'nanvai');
+  s.items[key].place = 'c-removed';
+  assert.equal(placeOf(s, key), 'nanvai');
+});
+
+test('custom places: any name, unique, trimmed, after the four built-ins', () => {
+  const s = blank();
+  const p = addPlace(s, '  عطاری  حاج  علی ', 'star');
+  assert.equal(p.name, 'عطاری حاج علی');
+  assert.equal(p.sym, 'star');
+  assert.equal(addPlace(s, 'عطاری حاج علی', 'moon'), null);
+  assert.equal(addPlace(s, 'سوپر', 'moon'), null);
+  assert.equal(addPlace(s, '   ', 'moon'), null);
+  assert.equal(addPlace(s, 'x'.repeat(19), 'moon'), null);
+  assert.equal(addPlace(s, 'دکهٔ سر کوچه', 'nope').sym, 'circle');
+  assert.deepEqual(allPlaces(s).map(x => x.name), ['تره‌بار', 'نانوایی', 'قصابی', 'سوپر', 'عطاری حاج علی', 'دکهٔ سر کوچه']);
+  const { key } = add(s, { name: 'زعفران', place: p.id });
+  assert.equal(placeOf(s, key), p.id);
+});
+
+const memory = () => {
+  const m = new Map();
+  return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) };
+};
+
+test('places and choices survive a save and reload', () => {
+  const storage = memory();
+  const s = blank();
+  const p = addPlace(s, 'عطاری', 'drop');
+  const { key } = add(s, { name: 'زعفران', place: p.id });
+  const milk = add(s, { name: 'شیر' }).key;
+  setPlace(s, milk, 'meydan');
+  save(s, storage);
+  const back = load(storage);
+  assert.equal(back.version, SCHEMA);
+  assert.equal(placeOf(back, key), p.id);
+  assert.equal(placeOf(back, milk), 'meydan');
+  assert.deepEqual(back.places, [p]);
+});
+
+test('broken or missing storage loads a blank v2 state', () => {
+  const storage = memory();
+  assert.deepEqual(load(storage), blank());
+  storage.setItem('smart-shopping-list:v1', '{not json');
+  assert.deepEqual(load(storage), blank());
+});
+
+test('v1 data migrates: catalog-default places drop, real choices and history stay', () => {
+  const v1 = {
+    list: [
+      { id: 1, key: 'مرغ', place: 'super', qs: [[1, 'کیلو']] },
+      { id: 2, key: 'شیر', place: 'meydan', qs: [[2, 'لیتر']] },
+      { id: 3, key: 'زعفران', place: 'super', qs: [[1, 'عدد']] },
+    ],
+    items: {
+      'مرغ': { name: 'مرغ', unit: 'کیلو', qty: 1, place: 'super', suggest: false, ticks: [T], usualDays: null, rejects: 0, snoozeUntil: 0 },
+      'شیر': { name: 'شیر', unit: 'لیتر', qty: 1, place: 'meydan', suggest: true, ticks: [T, T + 864e5], usualDays: 7, rejects: 1, snoozeUntil: 0 },
+      'زعفران': { name: 'زعفران', unit: 'عدد', qty: 1, place: 'super', suggest: true, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 },
+    },
+    log: [{ key: 'مرغ', qs: [[1, 'کیلو']], t: T }],
+    stats: { added: 5, fromSuggestion: 1, accepted: 1, rejected: 2, addMs: [1200] },
+    nid: 4,
+    menuSeen: true,
+  };
+  const s = migrate(structuredClone(v1));
+  assert.equal(s.version, 2);
+  assert.deepEqual(s.places, []);
+  assert.equal('menuSeen' in s, false);
+  assert.deepEqual(s.list.map(r => Object.keys(r).sort()), [['id', 'key', 'qs'], ['id', 'key', 'qs'], ['id', 'key', 'qs']]);
+  assert.equal(placeOf(s, 'مرغ'), 'ghassabi');
+  assert.equal(placeOf(s, 'شیر'), 'meydan');
+  assert.equal(placeOf(s, 'زعفران'), 'super');
+  assert.deepEqual(s.items['شیر'].ticks, v1.items['شیر'].ticks);
+  assert.equal(s.items['شیر'].usualDays, 7);
+  assert.deepEqual(s.stats, v1.stats);
+  assert.equal(s.nid, 4);
+  restore(s, 0, T + 3600e3);
+  assert.equal(s.items['مرغ'].rejects, 0);
+});
+
+test('migrating v2 data is a no-op', () => {
+  const s = blank();
+  add(s, { name: 'شیر', place: 'meydan' });
+  assert.deepEqual(migrate(structuredClone(s)), s);
 });
