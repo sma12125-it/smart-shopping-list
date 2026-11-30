@@ -288,6 +288,12 @@ svg{display:block}
 @keyframes dueOut{to{opacity:0;transform:translate(-50%,-50%) scale(.94)}}
 @keyframes breathe{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
 .rm .due-p.off{display:none}
+.due.strip{inset:auto 0 auto 0;display:flex;justify-content:safe center;gap:8px;padding:4px 16px 16px;overflow-x:auto;scroll-padding:0 16px;scrollbar-width:none;pointer-events:auto}
+.due.strip::-webkit-scrollbar{display:none}
+.due.strip .due-p{position:relative;flex:none;transform:none;animation-name:dueRowIn}
+.due.strip .due-p.off{animation-name:dueRowOut}
+@keyframes dueRowIn{from{opacity:0}}
+@keyframes dueRowOut{to{opacity:0}}
 .app:not([data-state="idle"]) .due{display:none}
 @media (min-width:700px){.due{display:none}}
 

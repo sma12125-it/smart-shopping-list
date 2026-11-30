@@ -199,7 +199,7 @@ function selTab(id) {
 }
 
 /* مدل فضایی: فهرست | دَم | خرج و سابقه */
-const mqPhone = matchMedia('(max-width:699px)'), mqDesk = matchMedia('(min-width:1100px)');
+const mqPhone = matchMedia('(max-width:699px)'), mqRow = matchMedia('(max-width:599px)'), mqDesk = matchMedia('(min-width:1100px)');
 let view = 1;
 const trackX = new Spring(0, 'pane');
 function go(v, focus = true) {
@@ -221,7 +221,7 @@ $$('#pager [data-go]').forEach(b => { b.onclick = () => go(+b.dataset.go); });
 // Swiping between pages: pager.js, loaded on the first touch.
 const pagerMod = lazy(() => import('./pager.js').then(m => m.init(ui)));
 $('#world').addEventListener('pointerdown', e => {
-  if (!mqPhone.matches || e.target.closest('input,.sheet,.tray .go,.row')) return;
+  if (!mqPhone.matches || e.target.closest('input,.sheet,.tray .go,.row,.strip')) return;
   const s = { x: e.clientX, y: e.clientY, t: performance.now(), base: trackX.p, id: e.pointerId };
   pagerMod().then(down => down(s));
 });
@@ -322,11 +322,12 @@ function idleVoice() {
   const b = $('#sgAdd');
   if (b) b.onclick = () => addRows([], b, { kind: 'suggest', suggestion: sg.key });
 }
+$('#due').addEventListener('focusin', e => { if (mqRow.matches) e.target.closest('.due-p')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
 function renderDue() {
   const box = $('#due');
   if (!mqPhone.matches) { box.innerHTML = ''; return; }
-  const items = dueList().slice(0, innerHeight < 700 ? 2 : 3);
-  box.innerHTML = items.map((d, i) => `<div class="due-p" role="group" aria-label="${esc(d.n)}، ${d.when}" style="animation-delay:${RM ? 0 : 220 + i * 180}ms"><button type="button" data-due="${esc(d.key)}" aria-label="افزودن ${esc(d.n)}؛ ${d.why}"><span class="dot" aria-hidden="true" style="animation-delay:${i * 1.3}s"></span><span>${esc(d.n)}<i>، ${d.when}</i><small>${d.reason}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="x" data-dismiss="${esc(d.key)}" aria-label="فعلاً نه: ${esc(d.n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+  const items = dueList().slice(0, mqRow.matches || innerHeight >= 700 ? 3 : 2);
+  box.innerHTML = items.map((d, i) => `<div class="due-p" role="group" aria-label="${esc(d.n)}، ${d.when}" style="animation-delay:${RM ? 0 : 220 + i * 180}ms"><button type="button" data-due="${esc(d.key)}" aria-label="افزودن ${esc(d.n)}؛ ${d.why}"><span class="dot" aria-hidden="true" style="animation-delay:${i * 1.3}s"></span><span><span>${esc(d.n)}<i>، ${d.when}</i></span><small>${d.reason}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="x" data-dismiss="${esc(d.key)}" aria-label="فعلاً نه: ${esc(d.n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
   $$('#due .due-p').forEach((p, i) => {
     const main = p.querySelector('[data-due]');
     main.onclick = () => {
@@ -341,7 +342,8 @@ function renderDue() {
   placeDue();
 }
 
-// Pills sit on a ring around دَم at equal angles; the rotation that keeps them off the sentence (and the gap
+// Under 600px the pills sit in one row under the sentence, scrolling sideways if they do not fit.
+// From 600px they sit on a ring around دَم at equal angles; the rotation that keeps them off the sentence (and the gap
 // between دَم and it), each other and the edges wins, nearest to the mock's upper-left start. Any that cannot fit are hidden.
 const DUE_GAP = 8, DUE_EDGE = 12, DUE_STEP = 5;
 const hit = (a, b, g = 0) => a.l < b.r + g && b.l < a.r + g && a.t < b.b + g && b.t < a.b + g;
@@ -354,8 +356,14 @@ function textBox() {
   return { l: r.left - c.left, r: r.right - c.left, t: r.top - c.top, b: r.bottom - c.top };
 }
 function placeDue(move) {
-  const bs = $$('#due .due-p:not(.off,.x-out)');
+  const bs = $$('#due .due-p:not(.off,.x-out)'), box = $('#due');
   if (!bs.length) return;
+  if (box.classList.toggle('strip', mqRow.matches)) {
+    bs.forEach(b => { b.hidden = false; b.style.left = b.style.top = ''; });
+    box.style.top = (textBox()?.b ?? poolTarget().y + poolTarget().S) + 10 + 'px';
+    return;
+  }
+  box.style.top = '';
   const t = poolTarget(), floor = dockTop().y - DUE_EDGE;
   const text = textBox();
   bs.forEach(b => { b.hidden = false; });
