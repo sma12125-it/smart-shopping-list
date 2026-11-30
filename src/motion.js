@@ -1,85 +1,67 @@
-// Springs as stiffness/damping/mass, sampled into CSS linear() for WAAPI (docs/v1.1-ui.md, «حرکت»).
+// Springs as stiffness/damping (docs/v2-ui.md, «سه حالت»), live for the water and sampled into CSS linear() for WAAPI.
 export const SPRINGS = {
-  check: { k: 600, c: 26, m: 1 },
-  gather: { k: 260, c: 30, m: 1 },
-  seedX: { k: 170, c: 24, m: 1 },
-  seedY: { k: 110, c: 19, m: 1 },
-  land: { k: 420, c: 22, m: 1 },
-  reflow: { k: 300, c: 32, m: 1 },
-  move: { k: 220, c: 26, m: 1 },
-  open: { k: 260, c: 24, m: 1 },
-  arrive: { k: 120, c: 14, m: 1.2 },
-  tray: { k: 380, c: 34, m: 1 },
-  press: { k: 500, c: 25, m: 1 },
+  pane: { k: 320, c: 34 },
+  drop: { k: 170, c: 22 },
+  grow: { k: 300, c: 26 },
+  pool: { k: 140, c: 24 },
+  state: { k: 120, c: 20 },
+  amp: { k: 260, c: 14 },
+  sheet: { k: 380, c: 36 },
+  fly: { k: 200, c: 24 },
 };
 
-export const FALLBACK_EASING = 'cubic-bezier(.22,1,.36,1)';
-const SEED_LIFT = -900;
+export const REDUCED_MS = 150;
 
-const curves = new Map();
+export class Spring {
+  constructor(v, name) {
+    this.p = this.t = v;
+    this.v = 0;
+    Object.assign(this, SPRINGS[name]);
+  }
 
-export function springCurve({ k, c, m }, points = 48) {
-  const id = `${k}/${c}/${m}`;
-  if (curves.has(id)) return curves.get(id);
-  const dt = 1 / 1000;
+  step(dt) {
+    for (let i = 0; i < 4; i++) {
+      this.v += (-this.k * (this.p - this.t) - this.c * this.v) * (dt / 4);
+      this.p += this.v * (dt / 4);
+    }
+    return this.p;
+  }
+
+  get rest() {
+    return Math.abs(this.p - this.t) < 0.001 && Math.abs(this.v) < 0.01;
+  }
+}
+
+const curves = {};
+
+export function curve(name, points = 40) {
+  if (curves[name]) return curves[name];
+  const { k, c } = SPRINGS[name];
   let x = 0, v = 0, t = 0;
   const trace = [0];
-  while (t < 3 && (Math.abs(1 - x) > 0.0015 || Math.abs(v) > 0.01)) {
-    v += ((-k * (x - 1) - c * v) / m) * dt;
-    x += v * dt;
-    t += dt;
+  while (t < 3) {
+    for (let i = 0; i < 4; i++) {
+      v += (-k * (x - 1) - c * v) * 0.00025;
+      x += v * 0.00025;
+    }
+    t += 0.001;
     trace.push(x);
+    if (Math.abs(1 - x) < 0.0015 && Math.abs(v) < 0.01) break;
   }
   const stops = Array.from({ length: points + 1 }, (_, i) => +trace[Math.round((i / points) * (trace.length - 1))].toFixed(4));
   stops[points] = 1;
-  const curve = { easing: `linear(${stops.join(',')})`, duration: Math.max(120, Math.round(t * 1000)), peak: Math.max(...trace) };
-  curves.set(id, curve);
-  return curve;
+  return (curves[name] = { easing: `linear(${stops.join(',')})`, duration: Math.round(t * 1000), peak: Math.max(...trace) });
 }
 
-const supportsLinear = () => globalThis.CSS?.supports?.('transition-timing-function', 'linear(0, 1)') ?? false;
-const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
-export function timing(name) {
-  const { easing, duration } = springCurve(SPRINGS[name]);
-  return { duration, easing: supportsLinear() ? easing : FALLBACK_EASING };
-}
-
-// Reduced motion: drop every transform; only a 150ms ease-out fade towards the final opacity.
+// Reduced motion: a still frame at the end state, only opacity moves, never a scale or slide.
 export function reducedFrames(frames) {
-  const end = frames.at(-1).opacity ?? 1;
-  return [{ opacity: frames[0].opacity ?? end }, { opacity: end }];
+  const { opacity, ...end } = frames.at(-1);
+  const to = opacity ?? 1;
+  return [{ ...end, opacity: frames[0].opacity ?? to }, { ...end, opacity: to }];
 }
 
-export function anim(el, frames, name, extra = {}) {
-  if (reducedMotion()) {
-    return el.animate(reducedFrames(frames), { duration: 150, easing: 'ease-out', fill: extra.fill ?? 'none' });
-  }
-  return el.animate(frames, { ...timing(name), fill: 'both', ...extra });
-}
-
-// Live 2D spring for the seed's arc: a quick lift, then x and y settle on different springs.
-export function flySeed(from, to, onFrame) {
-  return new Promise(done => {
-    const axes = {
-      x: { ...SPRINGS.seedX, p: from.x, v: 0, t: to.x },
-      y: { ...SPRINGS.seedY, p: from.y, v: SEED_LIFT, t: to.y },
-    };
-    let last = performance.now();
-    const frame = now => {
-      const dt = Math.min(32, now - last) / 1000;
-      last = now;
-      let settled = true;
-      for (const a of Object.values(axes)) {
-        for (let i = 0; i < 4; i++) {
-          a.v += ((-a.k * (a.p - a.t) - a.c * a.v) / a.m) * (dt / 4);
-          a.p += a.v * (dt / 4);
-        }
-        if (Math.abs(a.p - a.t) > 0.4 || Math.abs(a.v) > 8) settled = false;
-      }
-      onFrame(axes.x.p, axes.y.p, Math.min(1, Math.abs(axes.y.p - from.y) / Math.max(1, Math.abs(to.y - from.y))));
-      if (settled) done(); else requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  });
+export function anim(el, frames, name, reduced, extra = {}) {
+  if (reduced) return el.animate(reducedFrames(frames), { duration: REDUCED_MS, easing: 'linear', fill: 'both', ...extra, delay: 0 });
+  const { easing, duration } = curve(name);
+  return el.animate(frames, { duration, easing, fill: 'both', ...extra });
 }

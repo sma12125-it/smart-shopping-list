@@ -1,39 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FALLBACK_EASING, SPRINGS, reducedFrames, springCurve, timing } from '../src/motion.js';
+import { SPRINGS, Spring, curve, reducedFrames } from '../src/motion.js';
 
-const SPEC_MS = { check: 570, gather: 490, land: 680, reflow: 450, move: 600, open: 550, arrive: 1100, tray: 480, press: 620 };
+const SPEC_MS = { state: 655, amp: 1021, drop: 702, pane: 480, sheet: 401, fly: 651, pool: 819 };
 
-test('spring durations match the spec table within 10ms', () => {
-  for (const [name, ms] of Object.entries(SPEC_MS)) {
-    assert.ok(Math.abs(springCurve(SPRINGS[name]).duration - ms) <= 10, `${name}: ${springCurve(SPRINGS[name]).duration}`);
-  }
+test('spring durations match the v2 spec table within 10ms', () => {
+  for (const [name, ms] of Object.entries(SPEC_MS)) assert.ok(Math.abs(curve(name).duration - ms) <= 10, `${name}: ${curve(name).duration}`);
 });
 
-test('curves are valid linear() easings that start at 0 and end at 1', () => {
-  const { easing } = springCurve(SPRINGS.check);
-  const stops = easing.slice(7, -1).split(',').map(Number);
+test('curves are linear() easings from 0 to 1', () => {
+  const stops = curve('sheet').easing.slice(7, -1).split(',').map(Number);
   assert.equal(stops[0], 0);
   assert.equal(stops.at(-1), 1);
-  assert.equal(stops.length, 49);
+  assert.equal(stops.length, 41);
   assert.ok(stops.every(Number.isFinite));
 });
 
-test('overshoot stays soft (below 15%)', () => {
-  for (const sp of Object.values(SPRINGS)) assert.ok(springCurve(sp).peak < 1.15);
+test('only the wave spring overshoots noticeably', () => {
+  for (const name of Object.keys(SPRINGS)) if (name !== 'amp') assert.ok(curve(name).peak < 1.15, name);
 });
 
-test('without linear() support the timing falls back to a cubic-bezier', () => {
-  assert.equal(timing('tray').easing, FALLBACK_EASING);
-  assert.equal(timing('tray').duration, springCurve(SPRINGS.tray).duration);
+test('a live spring settles on its target', () => {
+  const s = new Spring(0, 'pool');
+  s.t = 100;
+  for (let i = 0; i < 120; i++) s.step(1 / 60);
+  assert.ok(s.rest);
+  assert.ok(Math.abs(s.p - 100) < 0.01);
 });
 
-test('reduced-motion keyframes keep only opacity and drop every transform', () => {
-  const frames = reducedFrames([
-    { opacity: 1, transform: 'translate(-50%,120%) scale(1.03)' },
-    { opacity: 0, transform: 'translateY(10px)' },
-  ]);
-  assert.deepEqual(frames, [{ opacity: 1 }, { opacity: 0 }]);
-  assert.ok(frames.every(f => !('transform' in f) && !('translate' in f)));
-  assert.deepEqual(reducedFrames([{ transform: 'translateX(-12px)' }, { transform: 'none' }]), [{ opacity: 1 }, { opacity: 1 }]);
+test('reduced-motion frames hold the end transform and only fade', () => {
+  const frames = reducedFrames([{ opacity: 0, transform: 'translateY(6px) scale(.94)' }, { opacity: 1, transform: 'none' }]);
+  assert.deepEqual(frames, [{ transform: 'none', opacity: 0 }, { transform: 'none', opacity: 1 }]);
+  const sheet = reducedFrames([{ transform: 'translate(-50%,105%)' }, { transform: 'translate(-50%,0)' }]);
+  assert.ok(sheet.every(f => f.transform === 'translate(-50%,0)'));
 });
