@@ -1,4 +1,4 @@
-const VERSION = '2.0.1';
+const VERSION = '2.0.2';
 const CACHE = `smart-shopping-list-${VERSION}`;
 const ASSETS = [
   './',
