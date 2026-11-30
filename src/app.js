@@ -68,9 +68,21 @@ function render() {
 
   $('#boughtList').replaceChildren(...S.log.map((b, i) => {
     const li = document.createElement('li');
+    const name = S.items[b.key].name;
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
+    li.setAttribute('aria-label', `برگرداندن ${name} به فهرست`);
     li.title = 'برگرداندن به فهرست';
-    li.innerHTML = `<s>${esc(S.items[b.key].name)}</s><small>${when(b.t, now)}</small>`;
-    li.onclick = () => { store.restore(S, i, Date.now()); flash = S.list.find(x => x.key === b.key)?.id; persist(); render(); };
+    li.innerHTML = `<s>${esc(name)}</s><small>${when(b.t, now)}</small>`;
+    const bringBack = () => {
+      store.restore(S, i, Date.now());
+      flash = S.list.find(x => x.key === b.key)?.id;
+      persist(); render();
+      const rows = $('#boughtList').children;
+      (rows[Math.min(i, rows.length - 1)] ?? $('#bought summary')).focus();
+    };
+    li.onclick = bringBack;
+    li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bringBack(); } };
     return li;
   }));
   $('#boughtLbl').innerHTML = `خریده‌شده (${faH(S.log.length)})`;

@@ -161,7 +161,7 @@ svg{display:block}
 .menu .row2 .btn-text:last-child{color:var(--marker)}
 .item.instant *{transition:none!important;animation:none!important}
 .item.instant .stamp{opacity:.88;transform:rotate(-12deg)}
-.bought .stats{margin-top:var(--s2);font-size:13px;color:var(--ink-2)}
+.bought .stats{height:44px;margin-top:var(--s2);font-size:13px;color:var(--ink-2)}
 
 /* حالت خالی */
 .empty{display:none;text-align:center;padding:var(--s6) var(--s6) 0}
