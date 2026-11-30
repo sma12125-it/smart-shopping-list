@@ -1,33 +1,33 @@
-import { PLACES, parseEntry, search, toFa } from './catalog.js';
+import { CUSTOM_SYMBOLS, SYMBOLS, parseEntry, search, toFa } from './catalog.js';
 import { DAY, median, suggestions } from './suggest.js';
+import { anim, flySeed, timing } from './motion.js';
 import * as store from './store.js';
 
 const $ = s => document.querySelector(s);
 const app = $('#app');
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const faH = v => esc(toFa(v)).replace(/[۰-۹٫]+/g, m => `<span class="num">${m}</span>`);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const sym = (k, cls = 'sym') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${SYMBOLS[k] ?? SYMBOLS.circle}</svg>`;
 const qtyText = qs => qs.map(([q, u]) => `${toFa(q)} ${u}`).join(' و ');
-const qtyHTML = qs => qs.map(([q, u]) => `${faH(q)} ${esc(u)}`).join('<span class="plus">و</span>');
+const qtyHTML = qs => qs.map(([q, u]) => `${toFa(q)} ${esc(u)}`).join('<span class="and">و</span>');
+const PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const NEW_PLACE = '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
+const SEEDS = [[17, 17], [11, 17], [23, 17], [14, 11.8], [20, 11.8], [14, 22.2], [20, 22.2], [8, 11.8], [26, 11.8], [8, 22.2], [26, 22.2], [17, 6.6], [17, 27.4], [11, 6.6], [23, 6.6], [11, 27.4], [23, 27.4]];
+const BOUGHT_WINDOW = 7 * DAY;
+const seeds = n => SEEDS.map(([x, y], i) => `<circle class="${i < n ? 's' : 'e'}" cx="${x}" cy="${y}" r="2.6"/>`).join('');
+const UNDO_MS = 700;
 
 let S = store.load();
-const checking = new Set();
-let flash = null;
-let pressTimer, pressed = false;
 const persist = () => store.save(S);
-
-const BOX = '<svg class="box" viewBox="0 0 30 30" aria-hidden="true"><path d="M6.5 5.2 C 11 4.2, 20 4.6, 24.6 5.6 C 25.6 11, 25.2 19, 24.4 24.6 C 18 25.6, 11 25.2, 5.4 24.4 C 4.6 18, 4.8 10, 6.5 5.2 Z"/><path class="tick" d="M8 15.5 L13 21 L24.5 7.5"/></svg>';
-const STRIKE = '<svg class="strike" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="M1 9 C 20 5, 35 10, 52 7 S 82 4, 99 6.5" vector-effect="non-scaling-stroke"/></svg>';
-const PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const pending = new Map();
+const gathering = new Set();
+let flashId = null;
+let shownSuggestions = new Set();
 
 const dayFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long' });
 const weekdayFmt = new Intl.DateTimeFormat('fa-IR', { weekday: 'long' });
 const startOfDay = t => new Date(t).setHours(0, 0, 0, 0);
-
-function headerDate(now) {
-  const p = Object.fromEntries(dayFmt.formatToParts(now).map(x => [x.type, x.value]));
-  return `${p.weekday}، ${faH(p.day)} ${p.month}`;
-}
+const parts = t => Object.fromEntries(dayFmt.formatToParts(t).map(x => [x.type, x.value]));
 
 function when(t, now) {
   if (now - t < 5 * 60e3) return 'همین حالا';
@@ -35,232 +35,449 @@ function when(t, now) {
   if (days === 0) return 'امروز';
   if (days === 1) return 'دیروز';
   if (days < 7) return weekdayFmt.format(t);
-  return faH(dayFmt.formatToParts(t).filter(x => x.type === 'day' || x.type === 'month').map(x => x.value).join(' '));
+  const p = parts(t);
+  return `${p.day} ${p.month}`;
 }
 
-const currentSuggestions = now =>
-  suggestions(store.suggestable(S), { now, inList: new Set(S.list.map(i => i.key)) });
+const row = id => document.querySelector(`.item[data-id="${id}"]`);
+const nameOf = key => S.items[key].name;
+const placeOf = key => store.placeById(S, store.placeOf(S, key));
 
 function render() {
   const now = Date.now();
-  $('#date').innerHTML = headerDate(now);
-
   const groups = $('#groups');
   groups.replaceChildren();
-  for (const [pk, place] of Object.entries(PLACES)) {
-    const its = S.list.filter(i => i.place === pk);
+  let left = 0;
+  for (const P of store.allPlaces(S)) {
+    const its = S.list.filter(i => !gathering.has(i.id) && store.placeOf(S, i.key) === P.id);
     if (!its.length) continue;
+    left += its.length;
     const sec = document.createElement('section');
     sec.className = 'group';
-    sec.innerHTML = `<span class="signwrap"><span class="sign" style="--c:${place.color}"><span class="pin"></span>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${place.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${place.icon}</svg>
-      <b>${place.name}</b><em>${faH(its.length)} قلم</em></span></span><ul class="items"></ul>`;
-    const ul = sec.querySelector('ul');
-    for (const it of its) ul.append(itemRow(it));
+    sec.dataset.k = `g-${P.id}`;
+    sec.innerHTML = `<div class="gh">${sym(P.sym)}<b>${esc(P.name)}</b><span>${toFa(its.length)}</span></div><ul class="items"></ul>`;
+    sec.querySelector('ul').append(...its.map(itemRow));
     groups.append(sec);
   }
-  const left = S.list.length - checking.size;
-  $('#count').innerHTML = left > 0 ? `${faH(left)} قلم مانده` : 'همه خریده شد!';
-
-  const sug = currentSuggestions(now);
-  $('#suggest').style.display = sug.length ? '' : 'none';
-  $('#sugRows').replaceChildren(...sug.map(suggestionRow));
-
-  $('#boughtList').replaceChildren(...S.log.map((b, i) => {
-    const li = document.createElement('li');
-    const name = S.items[b.key].name;
-    li.tabIndex = 0;
-    li.setAttribute('role', 'button');
-    li.setAttribute('aria-label', `برگرداندن ${name} به فهرست`);
-    li.title = 'برگرداندن به فهرست';
-    li.innerHTML = `<s>${esc(name)}</s><small>${when(b.t, now)}</small>`;
-    const bringBack = () => {
-      store.restore(S, i, Date.now());
-      flash = S.list.find(x => x.key === b.key)?.id;
-      persist(); render();
-      const rows = $('#boughtList').children;
-      (rows[Math.min(i, rows.length - 1)] ?? $('#bought summary')).focus();
-    };
-    li.onclick = bringBack;
-    li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bringBack(); } };
-    return li;
-  }));
-  $('#boughtLbl').innerHTML = `خریده‌شده (${faH(S.log.length)})`;
-
-  app.classList.toggle('is-empty', !S.list.length && !sug.length && !S.log.length);
-  $('#hint').hidden = S.menuSeen || !S.list.length;
-  flash = null;
+  const p = parts(now);
+  const date = `${p.weekday} ${p.day} ${p.month}`;
+  $('#sub').innerHTML = left ? `${date}، <b>${toFa(left)}</b> قلم مانده` : date;
+  const sugg = renderSuggestions(now);
+  renderBasket(now);
+  app.classList.toggle('is-empty', !S.list.length && !sugg && !S.log.length);
+  flashId = null;
 }
 
-
 function itemRow(it) {
-  const rec = S.items[it.key];
+  const name = esc(nameOf(it.key));
+  const P = placeOf(it.key);
+  const done = pending.has(it.id);
   const li = document.createElement('li');
-  li.className = 'item' + (it.id === flash ? ' new' : '') + (checking.has(it.id) ? ' checking instant' : '');
-  li.tabIndex = 0;
+  li.className = 'item' + (done ? ' done' : '') + (it.id === flashId ? ' flash' : '');
+  li.dataset.k = `i-${it.id}`;
   li.dataset.id = it.id;
-  li.setAttribute('role', 'checkbox');
-  li.setAttribute('aria-checked', String(checking.has(it.id)));
-  li.innerHTML = `${BOX}<div class="nmw"><span class="n">${esc(rec.name)}${STRIKE}</span></div><div class="qty">${qtyHTML(it.qs)}</div>`;
-  li.append($('#stampTpl').content.cloneNode(true));
-  li.addEventListener('click', () => { if (!pressed) check(li, it.id); });
-  li.addEventListener('keydown', e => {
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); check(li, it.id); }
-  });
-  li.addEventListener('contextmenu', e => { e.preventDefault(); openMenu(it.id); });
-  li.addEventListener('pointerdown', () => {
-    pressed = false;
-    clearTimeout(pressTimer);
-    pressTimer = setTimeout(() => { pressed = true; navigator.vibrate?.(10); openMenu(it.id); }, 550);
-  });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) li.addEventListener(ev, () => clearTimeout(pressTimer));
+  li.innerHTML = `<button class="chk" role="checkbox" aria-checked="${done}" aria-label="خریدم: ${name}"><span class="o"></span><span class="f"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.3l2.6 2.6L11 4.4"/></svg></span></button>
+    <div class="body"><span class="n">${name}<i></i></span><span class="q">${qtyHTML(it.qs)}</span></div>
+    <button class="pl" aria-label="محل خرید ${name}: ${esc(P.name)}">${sym(P.sym)}</button>`;
+  li.querySelector('.chk').onclick = () => toggleCheck(it.id);
+  li.querySelector('.body').onclick = () => toggleCheck(it.id);
+  li.querySelector('.pl').onclick = () => openPlace(it.id);
   return li;
+}
+
+/* پیشنهاد */
+function renderSuggestions(now) {
+  const box = $('#sugg');
+  const wasHidden = box.hidden;
+  const list = suggestions(store.suggestable(S), { now, inList: new Set(S.list.map(i => i.key)) });
+  box.hidden = !list.length;
+  $('#sugRows').replaceChildren(...list.map(suggestionRow));
+  const fresh = list.filter(s => !shownSuggestions.has(s.name)).map(s => s.name);
+  shownSuggestions = new Set(list.map(s => s.name));
+  if (list.length && wasHidden) arrive();
+  else for (const key of fresh) {
+    const el = document.querySelector(`[data-k="s-${CSS.escape(key)}"]`);
+    if (el) anim(el, [{ opacity: 0, transform: 'scale(.96) translateY(6px)' }, { opacity: 1, transform: 'none' }], 'arrive', { fill: 'backwards' });
+  }
+  return list.length;
 }
 
 function suggestionRow(s) {
   const rec = S.items[s.name];
   const d = document.createElement('div');
   d.className = 'srow';
-  const pct = Math.min(100, Math.round(s.lag * 100));
-  d.innerHTML = `<div class="nm"><b>${esc(rec.name)} <span style="font-family:var(--f-hand);font-weight:700;color:var(--marker);font-size:18px">${faH(rec.qty)} ${esc(rec.unit)}</span></b></div>
-    <button class="btn-ink">${PLUS}اضافه کن</button>
-    <button class="btn-text">فعلاً نه</button>
-    <div class="meta"><span>${faH(Math.round(s.days))} روز از خرید قبلی · معمولاً هر ${faH(Math.max(1, Math.round(s.M)))} روز</span><span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span></div>`;
+  d.dataset.k = `s-${s.name}`;
+  d.innerHTML = `<div class="nm">${esc(rec.name)}<span>${toFa(rec.qty)} ${esc(rec.unit)}</span></div>
+    <button class="b-quiet">${PLUS}اضافه کن</button>
+    <button class="b-ghost">فعلاً نه</button>
+    <div class="meta">${toFa(Math.round(s.days))} روز از خرید قبلی، معمولاً هر ${toFa(Math.max(1, Math.round(s.M)))} روز<span class="prog"><i style="width:${Math.min(100, Math.round(s.lag * 100))}%"></i></span></div>`;
   const [add, no] = d.querySelectorAll('button');
-  const answer = fn => { d.classList.add('gone'); setTimeout(fn, reduceMotion.matches ? 0 : 250); };
-  add.onclick = () => answer(() => {
-    flash = store.acceptSuggestion(S, s.name).id;
-    persist(); render();
-  });
-  no.onclick = () => answer(() => {
-    const r = store.rejectSuggestion(S, s.name, Date.now());
-    persist(); render();
-    toast(r.suggest
-      ? `${rec.name} تا حدود ${toFa(Math.round(s.M * 1.5))} روز پیشنهاد نمی‌شود`
-      : `پیشنهاد ${rec.name} خاموش شد؛ با نگه‌داشتن قلم روشنش کن`);
-  });
+  add.onclick = () => acceptSuggestion(d, s.name);
+  no.onclick = () => dismissSuggestion(d, s);
   return d;
 }
 
-function check(li, id) {
-  if (checking.has(id)) return;
-  checking.add(id);
-  li.classList.add('checking');
-  li.setAttribute('aria-checked', 'true');
-  navigator.vibrate?.(10);
-  $('#count').innerHTML = S.list.length - checking.size > 0 ? `${faH(S.list.length - checking.size)} قلم مانده` : 'همه خریده شد!';
-  const fast = reduceMotion.matches;
-  setTimeout(() => {
-    const row = document.querySelector(`.item[data-id="${id}"]`);
-    if (!row) return;
-    row.style.maxHeight = row.offsetHeight + 'px';
-    requestAnimationFrame(() => row.classList.add('leaving'));
-  }, fast ? 400 : 900);
-  setTimeout(() => {
-    checking.delete(id);
-    store.check(S, id, Date.now());
-    persist(); render();
-  }, fast ? 560 : 1160);
+function arrive() {
+  const box = $('#sugg');
+  if (reduced.matches) return anim(box, [{ opacity: 0 }, { opacity: 1 }], 'arrive');
+  const h = box.offsetHeight;
+  box.animate([{ height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }, { height: `${h}px`, paddingTop: '16px', paddingBottom: '8px', opacity: 1 }], timing('reflow'));
+  box.querySelectorAll('.srow').forEach((r, i) => anim(r, [{ opacity: 0, transform: 'scale(.96) translateY(6px)' }, { opacity: 1, transform: 'none' }], 'arrive', { delay: 180 + i * 90, fill: 'backwards' }));
+  $('#breath').animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.35)', opacity: 0.75 }, { transform: 'scale(1)', opacity: 1 }], { duration: 2400, iterations: 3, easing: 'cubic-bezier(.45,0,.55,1)', delay: 300 });
 }
 
-function showCard(el) {
-  el.classList.add('on');
-  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
-}
-function hideCard(el) {
-  el.classList.remove('show');
-  setTimeout(() => { if (!el.classList.contains('show')) el.classList.remove('on'); }, 320);
+function acceptSuggestion(d, key) {
+  const from = d.getBoundingClientRect();
+  flipRender(() => { flashId = store.acceptSuggestion(S, key).id; });
+  const el = document.querySelector('.item.flash');
+  if (!el) return;
+  const to = el.getBoundingClientRect();
+  anim(el, [{ transform: `translate(${from.left - to.left}px,${from.top - to.top}px)` }, { transform: 'none' }], 'move', { fill: 'none' });
 }
 
-/* پرسش شروع سرد */
-const freq = $('#freq');
+async function dismissSuggestion(d, s) {
+  await anim(d, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.97)' }], 'gather').finished;
+  let rec;
+  flipRender(() => { rec = store.rejectSuggestion(S, s.name, Date.now()); });
+  toast(rec.suggest
+    ? `${rec.name} تا حدود ${toFa(Math.round(s.M * 1.5))} روز پیشنهاد نمی‌شود`
+    : `پیشنهاد ${rec.name} خاموش شد؛ از دکمهٔ محل قلم روشنش کن`);
+}
+
+/* خریده‌شده */
+function renderBasket(now) {
+  const recent = S.log.map((b, i) => ({ ...b, i })).filter(b => now - b.t < BOUGHT_WINDOW);
+  $('#pom').innerHTML = seeds(recent.length);
+  $('#bLbl').innerHTML = `خریده‌شده <span class="cnt">${toFa(recent.length)}</span>`;
+  const last = recent[0];
+  $('#bLast').textContent = last ? nameOf(last.key) + (now - last.t < 5 * 60e3 ? ' — همین حالا' : '') : '';
+  const items = recent.map((b, n) => {
+    const li = document.createElement('li');
+    const name = nameOf(b.key);
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
+    li.setAttribute('aria-label', `برگرداندن ${name} به فهرست`);
+    li.innerHTML = `<s>${esc(name)}</s><small>${when(b.t, now)}</small>`;
+    li.onclick = () => bringBack(b.i, n);
+    li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bringBack(b.i, n); } };
+    return li;
+  });
+  const stats = document.createElement('li');
+  stats.className = 'stats-row';
+  stats.innerHTML = '<button class="stats">خروجی آمار محلی</button>';
+  stats.firstChild.onclick = exportStats;
+  $('#boughtList').replaceChildren(...items, stats);
+}
+
+function bringBack(index, position) {
+  const key = S.log[index].key;
+  flipRender(() => {
+    store.restore(S, index, Date.now());
+    flashId = S.list.find(i => i.key === key)?.id;
+  });
+  const rows = $('#boughtList').querySelectorAll('li[role=button]');
+  (rows[Math.min(position, rows.length - 1)] ?? $('#basket')).focus();
+}
+
+$('#basket').onclick = () => {
+  const open = !$('#dock').classList.contains('open');
+  $('#dock').classList.toggle('open', open);
+  $('#basket').setAttribute('aria-expanded', open);
+};
+
+/* FLIP */
+function snap() {
+  return new Map([...app.querySelectorAll('[data-k]')].map(el => [el.dataset.k, { r: el.getBoundingClientRect(), el, head: el.querySelector('.gh')?.getBoundingClientRect() }]));
+}
+
+function flipRender(mutate, spring = 'reflow', moverId) {
+  const before = snap();
+  mutate();
+  persist();
+  render();
+  const after = snap();
+  const base = app.getBoundingClientRect();
+  for (const [k, b] of before) {
+    if (!k.startsWith('g-') || after.has(k)) continue;
+    // Only the group heading closes in place; the item that left travels on its own.
+    const ghost = b.el.querySelector('.gh').cloneNode(true);
+    Object.assign(ghost.style, { position: 'absolute', left: `${b.head.left - base.left}px`, top: `${b.head.top - base.top}px`, width: `${b.head.width}px`, pointerEvents: 'none' });
+    app.append(ghost);
+    anim(ghost, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.97)' }], 'reflow').finished.then(() => ghost.remove());
+  }
+  for (const [k, a] of after) {
+    const b = before.get(k);
+    if (!b) {
+      if (k.startsWith('g-') || k.startsWith('i-')) anim(a.el, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 'open', { fill: 'none' });
+      continue;
+    }
+    const dx = b.r.left - a.r.left, dy = b.r.top - a.r.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    const mover = k === `i-${moverId}`;
+    if (mover) a.el.style.zIndex = 5;
+    anim(a.el, [{ transform: `translate(${dx}px,${dy}px)${mover ? ' scale(1.03)' : ''}` }, { transform: 'none' }], mover ? 'move' : spring, { fill: 'none' })
+      .finished.then(() => { a.el.style.zIndex = ''; });
+    if (mover && !reduced.matches) a.el.animate([{ boxShadow: '0 12px 28px -12px rgba(31,29,26,.35)' }, { boxShadow: '0 0 0 rgba(0,0,0,0)' }], { duration: timing('move').duration, easing: 'ease-out' });
+  }
+}
+
+/* تیک: پرشدن، خط، مکث برگشت، جمع‌شدن، دانه، نشستن در انار */
+function toggleCheck(id) {
+  const li = row(id);
+  if (!li || gathering.has(id)) return;
+  const chk = li.querySelector('.chk'), fill = li.querySelector('.f'), tick = fill.querySelector('path'), strike = li.querySelector('.n i');
+  if (pending.has(id)) {
+    clearTimeout(pending.get(id));
+    pending.delete(id);
+    li.classList.remove('done');
+    chk.setAttribute('aria-checked', 'false');
+    anim(fill, [{ transform: 'scale(1)' }, { transform: 'scale(0)' }], 'check');
+    anim(strike, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], 'gather');
+    tick.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 16 }], { duration: 120, fill: 'both' });
+    return;
+  }
+  chk.setAttribute('aria-checked', 'true');
+  li.classList.add('done');
+  navigator.vibrate?.(8);
+  anim(fill, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], 'check');
+  tick.animate([{ strokeDashoffset: 16 }, { strokeDashoffset: 0 }], { duration: reduced.matches ? 1 : 200, delay: reduced.matches ? 0 : 80, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'both' });
+  anim(strike, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 'gather', { delay: reduced.matches ? 0 : 120 });
+  pending.set(id, setTimeout(() => { pending.delete(id); gather(id); }, UNDO_MS));
+}
+
+async function gather(id) {
+  const li = row(id);
+  gathering.add(id);
+  if (li) {
+    const group = li.closest('.group');
+    const lastInGroup = group.querySelectorAll('.item').length === 1;
+    const collapsing = lastInGroup ? group : li;
+    if (reduced.matches) {
+      await anim(li, [{ opacity: 1 }, { opacity: 0 }], 'gather', { fill: 'forwards' }).finished;
+    } else {
+      const r = li.querySelector('.chk .o').getBoundingClientRect();
+      const pom = $('#pom');
+      const t = pom.getBoundingClientRect();
+      const seed = document.createElement('div');
+      seed.className = 'seed';
+      document.body.append(seed);
+      const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      seed.style.transform = `translate(${from.x}px,${from.y}px) scale(2)`;
+      anim(li.querySelector('.body'), [{ opacity: 1, transform: 'scaleX(1)' }, { opacity: 0, transform: 'scaleX(.6)' }], 'gather');
+      collapsing.style.overflow = 'hidden';
+      const collapse = anim(collapsing, [{ height: `${collapsing.offsetHeight}px`, opacity: 1 }, { height: '0px', opacity: lastInGroup ? 0 : 1, marginTop: '0px', borderBottomWidth: '0px' }], 'gather', { delay: 120 });
+      await flySeed(from, { x: t.left + t.width / 2, y: t.top + t.height / 2 }, (x, y, p) => { seed.style.transform = `translate(${x}px,${y}px) scale(${2 - p})`; });
+      seed.remove();
+      pom.innerHTML = seeds(S.log.filter(b => Date.now() - b.t < BOUGHT_WINDOW).length + 1);
+      anim(pom, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 'land');
+      await collapse.finished;
+    }
+  }
+  store.check(S, id, Date.now());
+  gathering.delete(id);
+  persist();
+  render();
+}
+
+/* سینی */
+const tray = $('#tray'), scrim = $('#scrim');
+let trayOpen = false, returnFocus = null;
+
+function showPane(id) {
+  const prevH = trayOpen ? tray.offsetHeight : 0;
+  tray.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === id));
+  const pane = $(`#${id}`);
+  tray.setAttribute('aria-labelledby', pane.querySelector('h3').id);
+  if (!trayOpen) {
+    trayOpen = true;
+    returnFocus = document.activeElement;
+    tray.style.visibility = 'visible';
+    scrim.classList.add('on');
+    anim(tray, [{ transform: 'translate(-50%,120%)' }, { transform: 'translate(-50%,0)' }], 'tray', reduced.matches ? { fill: 'none' } : {});
+    if (reduced.matches) tray.style.transform = 'translate(-50%,0)';
+  } else {
+    const h = tray.offsetHeight;
+    if (prevH && prevH !== h) anim(tray, [{ height: `${prevH}px` }, { height: `${h}px` }], 'tray', { fill: 'none' });
+    anim(pane, [{ opacity: 0, transform: 'translateX(-12px)' }, { opacity: 1, transform: 'none' }], 'tray', { fill: 'none' });
+  }
+  pane.querySelector('button, input')?.focus({ preventScroll: true });
+}
+
+async function closeTray() {
+  if (!trayOpen) return;
+  trayOpen = false;
+  scrim.classList.remove('on');
+  if (reduced.matches) {
+    await anim(tray, [{ opacity: 1 }, { opacity: 0 }], 'tray').finished;
+    tray.style.transform = '';
+  } else {
+    await anim(tray, [{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,120%)' }], 'tray').finished;
+  }
+  if (!trayOpen) {
+    tray.style.visibility = 'hidden';
+    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+  }
+}
+scrim.onclick = closeTray;
+tray.querySelectorAll('[data-close]').forEach(b => { b.onclick = closeTray; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeTray();
+});
+
+const press = el => anim(el, [{ transform: 'scale(.94)' }, { transform: 'scale(1)' }], 'press');
+
+/* پرسش بسامد: فقط برای قلمی که پیشنهادش روشن است */
 let freqKey = null;
 function askFreq(key) {
   freqKey = key;
-  hideCard(menu);
-  $('#freqItem').textContent = `«${S.items[key].name}» به فهرست اضافه شد`;
-  const why = $('#freqWhy');
-  why.textContent = 'اختیاری — تا پیشنهادها از همین هفته شروع شوند';
-  why.className = 'why';
-  freq.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-pressed', 'false'));
-  showCard(freq);
+  $('#freqItem').textContent = `«${nameOf(key)}» اضافه شد`;
+  $('#freqNote').textContent = 'اختیاری؛ پیشنهادها از همین هفته شروع می‌شوند.';
+  $('#freqNote').className = 'note';
+  tray.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  showPane('pFreq');
 }
-freq.querySelectorAll('.opt').forEach(o => o.onclick = () => {
-  freq.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', String(x === o)));
-  store.setUsual(S, freqKey, Number(o.dataset.d));
-  persist();
-  const why = $('#freqWhy');
-  why.innerHTML = `ثبت شد؛ حدود هر ${faH(o.dataset.d)} روز یادت می‌اندازم`;
-  why.className = 'done';
-  setTimeout(() => hideCard(freq), 900);
+tray.querySelectorAll('.seg button').forEach(b => {
+  b.onclick = () => {
+    tray.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    press(b);
+    store.setUsual(S, freqKey, Number(b.dataset.d));
+    persist();
+    $('#freqNote').textContent = `ثبت شد؛ حدود هر ${toFa(b.dataset.d)} روز یادآوری می‌شود.`;
+    $('#freqNote').className = 'note ok';
+    setTimeout(closeTray, 900);
+  };
 });
-$('#freqSkip').onclick = () => hideCard(freq);
 
-/* منوی قلم */
-const menu = $('#menu');
-let menuId = null;
-function openMenu(id) {
+/* انتخاب جا */
+let placeItemId = null;
+const placeChip = (P, selected) => `<button class="chip" data-p="${P.id}" aria-pressed="${selected}">${sym(P.sym)}${esc(P.name)}</button>`;
+const suggestLabel = key => (S.items[key].suggest ? 'پیشنهاد: روشن' : 'پیشنهاد: خاموش');
+
+function openPlace(id) {
   const it = S.list.find(i => i.id === id);
-  if (!it || checking.has(id)) return;
-  menuId = id;
-  hideCard(freq);
-  const rec = S.items[it.key];
-  $('#menuQ').textContent = rec.name;
-  $('#menuPlaces').innerHTML = Object.entries(PLACES)
-    .map(([k, p]) => `<button class="opt" data-p="${k}" aria-pressed="${k === it.place}">${p.name}</button>`).join('');
-  $('#menuSuggest').textContent = rec.suggest ? 'پیشنهاد: روشن' : 'پیشنهاد: خاموش';
-  if (!S.menuSeen) { S.menuSeen = true; persist(); $('#hint').hidden = true; }
-  showCard(menu);
+  if (!it) return;
+  placeItemId = id;
+  $('#placeItem').textContent = nameOf(it.key);
+  const current = store.placeOf(S, it.key);
+  $('#pgrid').innerHTML = store.allPlaces(S).map(P => placeChip(P, P.id === current)).join('') + `<button class="chip chip-new" id="addPlace">${NEW_PLACE}جای دیگر</button>`;
+  $('#pgrid').querySelectorAll('.chip[data-p]').forEach(c => { c.onclick = () => choosePlace(c.dataset.p, c); });
+  $('#addPlace').onclick = openNew;
+  $('#placeSuggest').textContent = suggestLabel(it.key);
+  showPane('pPlace');
 }
-$('#menuPlaces').onclick = e => {
-  const b = e.target.closest('.opt');
-  if (!b) return;
-  store.setPlace(S, menuId, b.dataset.p);
-  persist(); render(); hideCard(menu);
-};
-$('#menuSuggest').onclick = () => {
-  const it = S.list.find(i => i.id === menuId);
+
+async function choosePlace(pid, chip) {
+  const it = S.list.find(i => i.id === placeItemId);
+  $('#pgrid').querySelectorAll('.chip[data-p]').forEach(x => x.setAttribute('aria-pressed', String(x === chip)));
+  if (chip) press(chip);
+  if (!it) return closeTray();
+  await new Promise(r => setTimeout(r, reduced.matches ? 0 : 160));
+  await closeTray();
+  if (store.placeOf(S, it.key) === pid) return;
+  flipRender(() => store.setPlace(S, it.key, pid), 'move', it.id);
+  toast(`${nameOf(it.key)} ← ${store.placeById(S, pid).name}`);
+}
+
+$('#placeSuggest').onclick = () => {
+  const it = S.list.find(i => i.id === placeItemId);
   store.toggleSuggest(S, it.key);
   persist();
-  $('#menuSuggest').textContent = S.items[it.key].suggest ? 'پیشنهاد: روشن' : 'پیشنهاد: خاموش';
+  $('#placeSuggest').textContent = suggestLabel(it.key);
 };
-$('#menuRemove').onclick = () => { store.remove(S, menuId); persist(); render(); hideCard(menu); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideCard(menu); hideCard(freq); } });
+$('#placeRemove').onclick = async () => {
+  const id = placeItemId;
+  await closeTray();
+  flipRender(() => store.remove(S, id));
+};
 
-/* افزودن سریع */
+/* جای تازه */
+let newSym = CUSTOM_SYMBOLS[0];
+function openNew() {
+  newSym = CUSTOM_SYMBOLS[0];
+  $('#newName').value = '';
+  $('#saveNew').disabled = true;
+  $('#newNote').textContent = '';
+  $('#syms').innerHTML = CUSTOM_SYMBOLS.map(k => `<button data-s="${k}" aria-pressed="${k === newSym}" aria-label="نشانه">${sym(k)}</button>`).join('');
+  $('#syms').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      newSym = b.dataset.s;
+      $('#syms').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      press(b);
+    };
+  });
+  showPane('pNew');
+}
+$('#newName').maxLength = store.PLACE_NAME_MAX;
+$('#newName').oninput = e => {
+  const v = e.target.value.trim();
+  const taken = v && store.placeNameTaken(S, v);
+  $('#saveNew').disabled = !v || taken;
+  $('#newNote').textContent = taken ? 'این جا را داری.' : '';
+};
+$('#backNew').onclick = () => (placeItemId ? openPlace(placeItemId) : closeTray());
+$('#saveNew').onclick = () => {
+  const P = store.addPlace(S, $('#newName').value, newSym);
+  if (!P) return;
+  persist();
+  if (placeItemId) return choosePlace(P.id, null);
+  qaPlace = P.id;
+  closeTray();
+  renderQaChips();
+};
+
+/* افزودن سریع: تطبیق، جا، تجمیع */
 const inp = $('#inp'), ac = $('#ac'), addBtn = $('#addBtn');
-let hits = [], hl = 0, typingSince = 0, parsed = {};
+let hits = [], hl = 0, parsed = {}, typingSince = 0, qaPlace = null;
 
-function paintHits() {
+function renderQaChips() {
+  const box = $('#qaChips');
+  if (!inp.value.trim()) return box.classList.remove('on');
+  const selected = qaPlace ?? hits[hl]?.place ?? 'super';
+  box.innerHTML = '<span class="k">کجا؟</span>' + store.allPlaces(S).map(P => placeChip(P, P.id === selected)).join('') + `<button class="chip chip-new" id="qaNew" aria-label="جای دیگر">${NEW_PLACE}</button>`;
+  box.classList.add('on');
+  box.querySelectorAll('.chip[data-p]').forEach(c => {
+    c.onclick = () => {
+      qaPlace = c.dataset.p;
+      box.querySelectorAll('.chip[data-p]').forEach(x => x.setAttribute('aria-pressed', String(x === c)));
+      press(c);
+    };
+  });
+  $('#qaNew').onclick = () => { placeItemId = null; openNew(); };
+}
+
+function paintHits(animate) {
   const q = esc(parsed.name ?? '');
   ac.innerHTML = hits.map((c, i) => {
     const name = esc(c.name);
-    const at = name.indexOf(q);
+    const at = q ? name.indexOf(q) : -1;
     const shown = at < 0 ? name : `${name.slice(0, at)}<mark>${q}</mark>${name.slice(at + q.length)}`;
-    return `<li role="option" data-i="${i}" class="${i === hl ? 'hl' : ''}" aria-selected="${i === hl}"><b>${shown}</b><span class="u">${faH(parsed.qty ?? c.qty)} ${esc(parsed.unit ?? c.unit)}</span><span class="p">${PLACES[c.place].name}</span></li>`;
+    const P = store.placeById(S, c.place);
+    return `<li role="option" data-i="${i}" class="${i === hl ? 'hl' : ''}" aria-selected="${i === hl}"><b>${shown}</b><span class="u">${toFa(parsed.qty ?? c.qty)} ${esc(parsed.unit ?? c.unit)}</span><span class="p">${sym(P.sym)}${esc(P.name)}</span></li>`;
   }).join('');
   ac.classList.toggle('on', hits.length > 0);
+  if (animate && !reduced.matches) ac.querySelectorAll('li').forEach((li, i) => anim(li, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 'open', { delay: i * 30, fill: 'backwards' }));
+  renderQaChips();
 }
 
 inp.addEventListener('input', () => {
   const v = inp.value.trim();
   if (v && !typingSince) typingSince = performance.now();
-  if (!v) typingSince = 0;
+  if (!v) { typingSince = 0; qaPlace = null; }
   addBtn.disabled = !v;
   parsed = parseEntry(v);
   hits = search(parsed.name, store.entries(S));
   hl = 0;
-  paintHits();
+  paintHits(true);
 });
 inp.addEventListener('keydown', e => {
   if (!hits.length) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     hl = (hl + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length;
-    paintHits();
+    paintHits(false);
   } else if (e.key === 'Escape') {
     hits = [];
-    paintHits();
+    paintHits(false);
   }
 });
 ac.addEventListener('click', e => {
@@ -273,28 +490,29 @@ $('#qa').addEventListener('submit', e => {
 });
 
 function commit(hit) {
-  const entry = hit
-    ? { name: hit.name, qty: parsed.qty, unit: parsed.unit, place: hit.place }
-    : { name: parsed.name, qty: parsed.qty, unit: parsed.unit };
-  const r = store.add(S, entry, { ms: typingSince && performance.now() - typingSince });
-  persist();
+  const entry = { name: hit ? hit.name : parsed.name, qty: parsed.qty, unit: parsed.unit, place: qaPlace ?? undefined };
+  let r;
+  flipRender(() => {
+    r = store.add(S, entry, { ms: typingSince && performance.now() - typingSince });
+    flashId = r.id;
+  });
   inp.value = '';
   addBtn.disabled = true;
-  hits = []; parsed = {}; typingSince = 0;
-  paintHits();
-  flash = r.id;
-  render();
-  if (r.merged) toast(`${r.rec.name} تجمیع شد`);
-  if (r.isNew && r.rec.suggest) askFreq(r.key);
-  else hideCard(freq);
+  hits = []; parsed = {}; typingSince = 0; qaPlace = null;
+  paintHits(false);
+  if (r.merged) {
+    row(r.id)?.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' });
+    toast(`تجمیع شد: ${r.rec.name} ${qtyText(S.list.find(i => i.id === r.id).qs)}`);
+  }
+  if (r.isNew && r.rec.suggest) setTimeout(() => askFreq(r.key), reduced.matches ? 0 : 250);
 }
 
-/* خروجی متنی */
+/* خروجی متنی و آمار */
 $('#share').onclick = async () => {
-  if (!S.list.length) return toast('فهرست خالیه');
-  const text = ['فهرست خرید', ...Object.entries(PLACES).flatMap(([k, p]) => {
-    const its = S.list.filter(i => i.place === k);
-    return its.length ? [`— ${p.name}`, ...its.map(i => `• ${S.items[i.key].name} ${qtyText(i.qs)}`)] : [];
+  if (!S.list.length) return toast('فهرست خالی است');
+  const text = ['فهرست خرید', ...store.allPlaces(S).flatMap(P => {
+    const its = S.list.filter(i => store.placeOf(S, i.key) === P.id);
+    return its.length ? ['', `${P.name}:`, ...its.map(i => `- ${nameOf(i.key)} ${qtyText(i.qs)}`)] : [];
   })].join('\n');
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { return await navigator.share({ text }); } catch (err) { if (err.name === 'AbortError') return; }
@@ -302,7 +520,7 @@ $('#share').onclick = async () => {
   try { await navigator.clipboard.writeText(text); toast('متن فهرست کپی شد'); } catch { toast('کپی نشد؛ دسترسی کلیپ‌بورد بسته است'); }
 };
 
-$('#stats').onclick = async () => {
+async function exportStats() {
   const { added, fromSuggestion, accepted, rejected, addMs } = S.stats;
   const report = {
     exportedAt: new Date().toISOString(),
@@ -312,15 +530,15 @@ $('#stats').onclick = async () => {
     medianAddSeconds: addMs.length ? median(addMs) / 1000 : null,
   };
   try { await navigator.clipboard.writeText(JSON.stringify(report, null, 2)); toast('آمار محلی کپی شد'); } catch { toast('کپی نشد؛ دسترسی کلیپ‌بورد بسته است'); }
-};
+}
 
 let toastTimer;
 function toast(m) {
   const t = $('#toast');
-  t.innerHTML = faH(m);
+  t.textContent = m;
   t.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('on'), 1800);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 1900);
 }
 
 addEventListener('storage', () => { S = store.load(); render(); });
