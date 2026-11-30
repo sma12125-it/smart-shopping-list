@@ -1,4 +1,4 @@
-const VERSION = '1.1.1';
+const VERSION = '2.0.0';
 const CACHE = `smart-shopping-list-${VERSION}`;
 const ASSETS = [
   './',
@@ -14,9 +14,13 @@ const ASSETS = [
   'src/num.js',
   'src/parse.js',
   'src/share.js',
+  'src/side.js',
   'src/store.js',
   'src/suggest.js',
+  'src/sync.js',
   'src/undo.js',
+  'src/voice.js',
+  'src/water.js',
   'src/weekly.js',
   'vendor/qrcodegen.js',
   'fonts/Vazirmatn.woff2',
