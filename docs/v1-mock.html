@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فهرست خرید — نمونهٔ نسخهٔ ۱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Lalezar&family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* رنگ */
+  --kraft:#E8DCC2;      /* کاغذ کاهی — زمینه */
+  --kraft-deep:#D9C9A8; /* خط‌کشی، لبه‌ها */
+  --card:#FBF6EA;       /* مقوای برچسب غرفه */
+  --ink:#1F1A14;        /* جوهر — متن اصلی */
+  --ink-2:#5E5140;      /* مداد — متن فرعی */
+  --marker:#B3301C;     /* ماژیک قرمز — عمل اصلی، تیک، مُهر */
+  --herb:#2F6B3A;       /* سبزِ سبزی — تابلوی میدان */
+  --tag:#F2C230;        /* زرد برچسب قیمت — پیشنهاد */
+  --line:#CDBB9A;
+  /* فونت */
+  --f-sign:"Lalezar",system-ui,sans-serif;
+  --f-body:"Vazirmatn",system-ui,sans-serif;
+  --f-hand:"Aref Ruqaa",serif;
+  /* فاصله */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  /* گوشه و سایه */
+  --r-0:2px;--r-1:4px;
+  --lift:0 1px 0 rgba(31,26,20,.18),0 8px 16px -10px rgba(31,26,20,.55);
+  --press:0 0 0 rgba(31,26,20,0);
+  --ease-ink:cubic-bezier(.65,0,.35,1);
+  --ease-stamp:cubic-bezier(.34,1.56,.64,1);
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .16 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --fibers:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .35' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .34 0 0 0 0 .2 0 0 0 .5 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--f-body);color:var(--ink);background:#2a241c;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px dashed var(--marker);outline-offset:3px;border-radius:var(--r-1)}
+svg{display:block}
+
+.stage{min-height:100%;display:flex;justify-content:center;align-items:flex-start;gap:var(--s5);padding:0}
+.app{position:relative;width:100%;max-width:430px;min-height:100vh;background:var(--noise),var(--fibers),var(--kraft);overflow:hidden;padding-bottom:132px}
+@media (min-width:600px){.stage{padding:var(--s6) 0;align-items:center}.app{width:390px;min-height:844px;height:844px;overflow-y:auto;border-radius:6px;box-shadow:0 30px 60px -20px #000}}
+
+/* سربرگ */
+.top{display:flex;align-items:flex-start;justify-content:space-between;padding:var(--s6) var(--s4) var(--s3)}
+.top h1{font-family:var(--f-sign);font-weight:400;font-size:38px;line-height:1;letter-spacing:0;color:var(--ink)}
+.top h1 .dot{color:var(--marker)}
+.top .date{font-family:var(--f-hand);font-size:19px;color:var(--ink-2);margin-top:var(--s2)}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:var(--r-1);background:var(--card);box-shadow:var(--lift);transition:transform .08s,box-shadow .08s}
+.iconbtn:active{transform:translateY(1px);box-shadow:var(--press)}
+.count{font-family:var(--f-hand);font-size:18px;color:var(--marker);padding:0 var(--s4);margin-top:-2px}
+
+/* برچسب پیشنهاد */
+.suggest{position:relative;margin:var(--s5) var(--s4) var(--s2) var(--s5);transform:rotate(-1.2deg);transform-origin:left top}
+.suggest .string{position:absolute;left:-8px;top:-22px;width:64px;height:48px;pointer-events:none}
+.tagcard{position:relative;background:var(--noise),var(--tag);padding:var(--s3) var(--s4) var(--s2) 34px;clip-path:polygon(22px 0,100% 0,100% 100%,22px 100%,0 calc(100% - 22px),0 22px);filter:drop-shadow(0 6px 8px rgba(31,26,20,.25))}
+.tagcard::before{content:"";position:absolute;left:11px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--kraft);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.tagwrap{filter:drop-shadow(0 5px 6px rgba(31,26,20,.28))}
+.tagcard{filter:none}
+.tag-h{display:flex;align-items:baseline;justify-content:space-between}
+.tag-h b{font-family:var(--f-sign);font-weight:400;font-size:22px;line-height:1.2}
+.tag-h small{font-family:var(--f-hand);font-size:16px;color:#4a3c18}
+.srow{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:var(--s1);row-gap:2px;padding:var(--s2) 0;border-top:1.5px dashed rgba(31,26,20,.35);transition:opacity .2s,transform .25s var(--ease-ink),max-height .25s;max-height:80px;overflow:hidden}
+.srow:first-of-type{border-top:0}
+.srow .nm{min-width:0}.srow .meta{grid-column:1/-1;display:flex;align-items:center;gap:var(--s2);font-size:13px;color:#4a3c18;line-height:1.6}.num{font-family:var(--f-body);font-weight:800;font-size:.86em;letter-spacing:0}
+.srow .nm b{font-weight:800;font-size:18px;display:block;line-height:1.5}
+
+.meter{display:inline-block;flex:none;width:52px;height:6px;background:rgba(31,26,20,.18);position:relative;border-radius:1px}
+.meter i{position:absolute;inset:0 0 0 auto;background:var(--ink);border-radius:1px}
+.btn-ink{height:40px;padding:0 var(--s3);display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--tag);font-weight:800;font-size:14px;border-radius:var(--r-0);box-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s}
+.btn-ink:active{transform:translateY(2px);box-shadow:none}
+.btn-text{height:40px;padding:0 6px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-style:wavy;text-decoration-color:rgba(31,26,20,.45);text-underline-offset:5px}
+.btn-text:active{color:var(--ink-2)}
+.srow.gone{opacity:0;transform:translateX(-30px);max-height:0;padding:0}
+
+/* تابلوی غرفه (گروه بر اساس محل خرید) */
+.group{margin-top:var(--s5)}
+.sign{position:relative;display:inline-flex;align-items:center;gap:var(--s2);margin:0 var(--s4) var(--s1);padding:6px var(--s3) 4px var(--s4);background:var(--noise),var(--card);color:var(--c,var(--herb));clip-path:polygon(0 4%,3% 0,97% 2%,100% 0,99% 96%,100% 100%,2% 98%,0 100%);box-shadow:var(--lift)}
+.signwrap{display:block;filter:drop-shadow(0 4px 4px rgba(31,26,20,.22))}
+.group:nth-child(odd) .signwrap{transform:rotate(-1.4deg)}
+.group:nth-child(even) .signwrap{transform:rotate(1deg)}
+.sign b{font-family:var(--f-sign);font-weight:400;font-size:24px;line-height:1.25}
+.sign em{font-style:normal;font-family:var(--f-hand);font-size:16px;color:var(--ink-2)}
+.pin{position:absolute;top:-3px;right:50%;width:9px;height:9px;border-radius:50%;background:var(--marker);box-shadow:0 2px 2px rgba(0,0,0,.4)}
+
+/* ردیف قلم */
+.items{list-style:none;padding:0 var(--s4)}
+.item{position:relative;display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:var(--s2) var(--s1);border-bottom:1.5px dashed var(--line);cursor:pointer;user-select:none;transition:background-color .1s}
+.item:active{background:rgba(31,26,20,.06)}
+.box{flex:none;width:30px;height:30px}
+.box path{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.box .tick{stroke:var(--marker);stroke-width:3;stroke-dasharray:30;stroke-dashoffset:30}
+.nmw{flex:1;min-width:0;position:relative}
+.nmw .n{position:relative;display:inline-block;font-weight:600;font-size:18px;line-height:1.5}
+.nmw .strike{position:absolute;inset:50% -4px auto -4px;height:14px;margin-top:-6px;width:calc(100% + 8px);overflow:visible;pointer-events:none}
+.strike path{fill:none;stroke:var(--marker);stroke-width:3;stroke-linecap:round;stroke-dasharray:240;stroke-dashoffset:240}
+.qty{flex:none;font-family:var(--f-hand);font-weight:700;font-size:21px;color:var(--marker);line-height:1;white-space:nowrap}
+.qty .plus{font-family:var(--f-body);font-weight:400;font-size:13px;color:var(--ink-2);margin:0 3px}
+.stamp{position:absolute;left:52px;top:50%;width:66px;height:66px;margin-top:-33px;opacity:0;pointer-events:none;mix-blend-mode:multiply}
+.item.new{animation:land .42s var(--ease-stamp)}
+@keyframes land{from{transform:translateY(-10px) rotate(-1deg);opacity:0;background:rgba(242,194,48,.5)}to{transform:none;opacity:1;background:rgba(242,194,48,0)}}
+
+/* تیک زدن */
+.item.checking .tick{transition:stroke-dashoffset .18s var(--ease-ink);stroke-dashoffset:0}
+.item.checking .strike path{transition:stroke-dashoffset .3s var(--ease-ink) .12s;stroke-dashoffset:0}
+.item.checking .n{transition:color .2s .3s;color:var(--ink-2)}
+.item.checking .stamp{animation:stamp .18s var(--ease-stamp) .38s forwards}
+@keyframes stamp{from{opacity:0;transform:rotate(-24deg) scale(1.7)}to{opacity:.88;transform:rotate(-12deg) scale(1)}}
+.item.leaving{transition:max-height .24s var(--ease-ink),opacity .24s,padding .24s,border-color .24s;max-height:0!important;min-height:0;opacity:0;padding-top:0;padding-bottom:0;border-color:transparent;overflow:hidden}
+
+/* خریده‌شده */
+.bought{margin:var(--s6) var(--s4) 0}
+.bought summary{list-style:none;display:flex;align-items:center;gap:var(--s2);font-family:var(--f-hand);font-size:19px;color:var(--ink-2);cursor:pointer;min-height:44px}
+.bought summary::-webkit-details-marker{display:none}
+.bought summary svg{transition:transform .2s}
+.bought[open] summary svg{transform:rotate(-90deg)}
+.bought li{display:flex;justify-content:space-between;align-items:center;min-height:44px;color:var(--ink-2);border-bottom:1px dashed var(--line);cursor:pointer}
+.bought li s{text-decoration-color:var(--marker);text-decoration-thickness:2px}
+.bought li small{font-family:var(--f-hand);font-size:15px}
+
+/* افزودن سریع: نوار کاغذ رسید */
+.dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:10}
+@media (min-width:600px){.dock{position:absolute;left:0;transform:none;max-width:none}}
+.receipt{position:relative;background:var(--noise),#FFFDF7;padding:var(--s4) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));box-shadow:0 -10px 20px -14px rgba(31,26,20,.6)}
+.receipt::before{content:"";position:absolute;left:0;right:0;top:-9px;height:10px;background:linear-gradient(135deg,transparent 6px,#FFFDF7 0) 0 0/12px 10px repeat-x,linear-gradient(-135deg,transparent 6px,#FFFDF7 0) 0 0/12px 10px repeat-x}
+.qa{display:flex;gap:var(--s2);align-items:center}
+.qa label{flex:1;display:flex;align-items:center;gap:var(--s2);border-bottom:2px solid var(--ink);height:50px}
+.qa input{flex:1;min-width:0;border:0;background:transparent;font-size:18px;font-weight:600;outline:none;height:100%}
+.qa input::placeholder{color:#9a8a70;font-weight:400}
+.qa label:focus-within{border-bottom-color:var(--marker)}
+.addbtn{width:50px;height:50px;display:grid;place-items:center;background:var(--marker);color:#FFF8EC;border-radius:var(--r-1);box-shadow:0 3px 0 #6f1c10;transition:transform .08s,box-shadow .08s,opacity .15s}
+.addbtn:active{transform:translateY(3px);box-shadow:none}
+.addbtn:disabled{opacity:.35;box-shadow:none;cursor:default}
+.hint{font-family:var(--f-hand);font-size:15px;color:var(--ink-2);margin-top:6px}
+.ac{list-style:none;margin-bottom:var(--s2);display:none}
+.ac.on{display:block}
+.ac li{display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--s1);border-bottom:1px dashed var(--line);cursor:pointer}
+.ac li:active,.ac li.hl{background:rgba(242,194,48,.35)}
+.ac li b{font-weight:800}
+.ac li mark{background:none;color:var(--marker)}
+.ac li .u{font-family:var(--f-hand);font-size:17px;color:var(--marker)}
+.ac li .p{margin-inline-start:auto;font-size:13px;color:var(--ink-2)}
+
+/* پرسش شروع سرد */
+.freq{position:relative;margin:0 var(--s3) -4px;background:var(--noise),var(--card);padding:var(--s3) var(--s4) var(--s4);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);box-shadow:var(--lift);border-top:4px solid var(--marker);transform:translateY(110%) rotate(.6deg);opacity:0;transition:transform .32s var(--ease-stamp),opacity .2s;display:none}
+.freq.on{display:block}
+.freq.show{transform:translateY(0) rotate(.6deg);opacity:1}
+.freq .tape{position:absolute;top:-12px;left:28px;width:70px;height:22px;background:rgba(242,194,48,.75);transform:rotate(-6deg);clip-path:polygon(3% 0,100% 6%,97% 100%,0 94%)}
+.freq .ok{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--herb);font-weight:600}
+.freq h3{font-family:var(--f-sign);font-weight:400;font-size:24px;line-height:1.3;margin-top:2px}
+.freq h3 span{color:var(--marker)}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:var(--s3)}
+.opt{height:48px;border:1.5px solid var(--ink);background:#FFFDF7;font-weight:800;font-size:15px;border-radius:var(--r-0);position:relative;transition:transform .08s,background .12s,color .12s}
+.opt:nth-child(odd){transform:rotate(-1deg)}.opt:nth-child(even){transform:rotate(.8deg)}
+.opt:active{transform:translateY(2px)}
+.opt[aria-pressed=true]{background:var(--marker);border-color:var(--marker);color:#FFF8EC}
+.freq .row2{display:flex;align-items:center;justify-content:space-between;margin-top:var(--s2)}
+.freq .why{font-family:var(--f-hand);font-size:15px;color:var(--ink-2)}
+.freq .done{font-family:var(--f-hand);font-size:18px;color:var(--herb)}
+
+/* حالت خالی */
+.empty{display:none;text-align:center;padding:var(--s6) var(--s6) 0}
+.app.is-empty .empty{display:block}
+.app.is-empty .listzone{display:none}
+.empty h2{font-family:var(--f-sign);font-weight:400;font-size:30px;margin-top:var(--s4)}
+.empty p{color:var(--ink-2);font-size:15px;line-height:1.9;margin-top:var(--s2)}
+.empty .note{font-family:var(--f-hand);font-size:21px;color:var(--marker);margin-top:var(--s5);display:flex;flex-direction:column;align-items:center}
+.empty .note svg{margin-top:6px}
+
+/* نوار نمایش (فقط برای نمونه) */
+.demo{position:fixed;top:12px;left:12px;z-index:20;display:flex;flex-direction:column;gap:6px}
+.demo button{background:var(--card);border:1.5px solid var(--ink);font-size:13px;font-weight:600;padding:6px 10px;border-radius:var(--r-0)}
+.demo button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+@media (max-width:599px){.demo{top:auto;bottom:150px;left:8px}.demo button{font-size:11px;padding:4px 7px;opacity:.85}}
+.clean .demo{display:none}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.toast{position:absolute;top:12px;left:50%;transform:translate(-50%,-80px);background:var(--ink);color:var(--card);font-size:14px;padding:8px 14px;border-radius:var(--r-0);transition:transform .25s var(--ease-stamp);z-index:30}
+.toast.on{transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:120ms!important;transition-delay:0ms!important}
+  .item.checking .stamp{animation:none;opacity:.88;transform:rotate(-12deg)}
+  .freq,.freq.show{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="app" id="app">
+  <header class="top">
+    <div>
+      <h1>فهرست خرید<span class="dot">.</span></h1>
+      <div class="date">دوشنبه، ۹ آذر</div>
+    </div>
+    <button class="iconbtn" id="share" aria-label="خروجی متنی فهرست برای پیام‌رسان">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4.5"/></svg>
+    </button>
+  </header>
+
+  <div class="listzone">
+    <div class="count" id="count"></div>
+
+    <section class="suggest" id="suggest" aria-label="پیشنهادها">
+      <svg class="string" viewBox="0 0 64 48" aria-hidden="true"><path d="M14 46 C 6 30, 30 18, 22 2" fill="none" stroke="#7a6446" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div class="tagwrap"><div class="tagcard">
+        <div class="tag-h"><b>احتمالاً لازم داری</b><small>بر اساس خریدهای قبلی</small></div>
+        <div id="sugRows"></div>
+      </div></div>
+    </section>
+
+    <div id="groups"></div>
+
+    <details class="bought" id="bought">
+      <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg><span id="boughtLbl">خریده‌شده</span></summary>
+      <ul id="boughtList" style="list-style:none"></ul>
+    </details>
+  </div>
+
+  <section class="empty" aria-live="polite">
+    <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true" style="margin:0 auto">
+      <path d="M40 46 L110 44 L118 132 Q75 138 32 133 Z" fill="#C9A878" stroke="#1F1A14" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M40 46 L48 30 L102 29 L110 44" fill="#B8956A" stroke="#1F1A14" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M55 58 q4 10 0 20 M95 57 q-4 10 0 20" fill="none" stroke="#1F1A14" stroke-width="2" stroke-linecap="round"/>
+      <path d="M50 96 h48 M52 108 h36 M54 119 h22" stroke="#B3301C" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 5"/>
+      <path d="M78 22 q8 -14 18 -10 q-6 10 -18 10 z" fill="#2F6B3A" stroke="#1F1A14" stroke-width="1.6"/>
+      <path d="M76 30 q-1 -6 2 -8" fill="none" stroke="#1F1A14" stroke-width="1.6"/>
+    </svg>
+    <h2>پاکت خالیه!</h2>
+    <p>هر چی لازم داری بنویس؛ دو حرف کافیه.<br>از خریدهات یاد می‌گیرم کِی یادت بندازم.</p>
+    <div class="note">از اینجا شروع کن
+      <svg width="60" height="70" viewBox="0 0 60 70" fill="none" stroke="#B3301C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 4 C 12 22, 46 36, 28 64"/><path d="M18 54 L28 65 L37 52"/></svg>
+    </div>
+  </section>
+
+  <div class="dock" id="dock">
+    <div class="freq" id="freq" role="dialog" aria-labelledby="freqQ">
+      <div class="tape" aria-hidden="true"></div>
+      <div class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg><span id="freqItem"></span></div>
+      <h3 id="freqQ">معمولاً هر چند وقت؟</h3>
+      <div class="opts" role="group" aria-label="بازهٔ خرید">
+        <button class="opt" data-d="1" aria-pressed="false">هر روز</button>
+        <button class="opt" data-d="7" aria-pressed="false">هفتگی</button>
+        <button class="opt" data-d="14" aria-pressed="false">دوهفته‌ای</button>
+        <button class="opt" data-d="30" aria-pressed="false">ماهانه</button>
+      </div>
+      <div class="row2"><span class="why" id="freqWhy">اختیاری — تا پیشنهادها از همین هفته شروع شوند</span><button class="btn-text" id="freqSkip">بعداً</button></div>
+    </div>
+    <div class="receipt">
+      <ul class="ac" id="ac" role="listbox" aria-label="پیشنهاد از کاتالوگ"></ul>
+      <form class="qa" id="qa" autocomplete="off">
+        <label>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E5140" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5l4.5 4.5L9 19.5H4.5V15z"/><path d="M13 6.5l4.5 4.5"/></svg>
+          <span class="sr">افزودن قلم</span>
+          <input id="inp" placeholder="چی لازمه؟ مثلاً «شی…»" aria-autocomplete="list" aria-controls="ac">
+        </label>
+        <button class="addbtn" id="addBtn" type="submit" disabled aria-label="افزودن">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<div class="demo" aria-label="کنترل نمونه">
+  <button id="tEmpty" aria-pressed="false">حالت خالی</button>
+  <button id="tReset">از نو</button>
+</div>
+</div>
+
+<template id="stampTpl">
+  <svg class="stamp" viewBox="0 0 80 80" aria-hidden="true">
+    <defs><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 1.3" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs>
+    <g filter="url(#rough)" fill="none" stroke="#B3301C">
+      <circle cx="40" cy="40" r="36" stroke-width="3"/>
+      <circle cx="40" cy="40" r="30" stroke-width="1.3"/>
+      <text x="40" y="47" text-anchor="middle" fill="#B3301C" stroke="none" font-family="Lalezar" font-size="19">خرید شد</text>
+      <path d="M17 26 h46 M17 56 h46" stroke-width="1.3" stroke-dasharray="2 3"/>
+    </g>
+  </svg>
+</template>
+
+<script>
+const fa = s => String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const faH = s => fa(s).replace(/[۰-۹]+/g,m=>`<span class="num">${m}</span>`);
+const PLACES = {
+  meydan:{name:'میدان تره‌بار', c:'#2F6B3A', icon:'<path d="M12 21c-5-2-7-7-6-13 4 0 7 2 8 6"/><path d="M12 21c3-3 6-8 5-14-3 1-5 3-5 7"/>'},
+  nanvai:{name:'نانوایی', c:'#8A4B1E', icon:'<path d="M3 15c0-5 4-8 9-8s9 3 9 8c0 2-1 3-3 3H6c-2 0-3-1-3-3z"/><path d="M8 11l1 4M12 10v5M16 11l-1 4"/>'},
+  super:{name:'سوپر محل', c:'#B3301C', icon:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'}
+};
+const CATALOG = [
+  {n:'شیر',u:'لیتر',q:1,p:'super',s:true},{n:'شیرینی',u:'جعبه',q:1,p:'super',s:false},{n:'شیر کاکائو',u:'بطری',q:1,p:'super',s:true},
+  {n:'ماست',u:'سطل',q:1,p:'super',s:true},{n:'پنیر',u:'بسته',q:1,p:'super',s:true},{n:'تخم‌مرغ',u:'شانه',q:1,p:'super',s:true},
+  {n:'برنج',u:'کیلو',q:5,p:'super',s:true},{n:'روغن',u:'بطری',q:1,p:'super',s:true},{n:'چای',u:'بسته',q:1,p:'super',s:true},
+  {n:'سنگک',u:'عدد',q:2,p:'nanvai',s:true},{n:'بربری',u:'عدد',q:1,p:'nanvai',s:true},{n:'لواش',u:'بسته',q:1,p:'nanvai',s:true},
+  {n:'گوجه‌فرنگی',u:'کیلو',q:1,p:'meydan',s:false},{n:'پیاز',u:'کیلو',q:1,p:'meydan',s:true},{n:'سیب‌زمینی',u:'کیلو',q:2,p:'meydan',s:true},
+  {n:'سبزی خوردن',u:'بسته',q:1,p:'meydan',s:false},{n:'خیار',u:'کیلو',q:1,p:'meydan',s:false},{n:'سیب',u:'کیلو',q:1,p:'meydan',s:false},
+  {n:'مرغ',u:'کیلو',q:1,p:'super',s:false},{n:'شوید',u:'بسته',q:1,p:'meydan',s:false}
+];
+const START = () => ({
+  items:[
+    {id:1,n:'گوجه‌فرنگی',p:'meydan',qs:[[2,'کیلو']]},
+    {id:2,n:'پیاز',p:'meydan',qs:[[1,'کیلو']]},
+    {id:3,n:'سبزی خوردن',p:'meydan',qs:[[1,'بسته']]},
+    {id:4,n:'سنگک',p:'nanvai',qs:[[2,'عدد']]},
+    {id:5,n:'ماست',p:'super',qs:[[1,'سطل']]},
+    {id:6,n:'تخم‌مرغ',p:'super',qs:[[1,'شانه'],[6,'عدد']]},
+    {id:7,n:'چای',p:'super',qs:[[1,'بسته']]}
+  ],
+  bought:[{n:'لواش',t:'دیروز'},{n:'سیب',t:'شنبه'}],
+  sugg:[{n:'شیر',u:'لیتر',q:1,p:'super',days:6,M:7},{n:'پنیر',u:'بسته',q:1,p:'super',days:9,M:12}],
+  known:new Set(['گوجه‌فرنگی','پیاز','سبزی خوردن','سنگک','ماست','تخم‌مرغ','چای','لواش','سیب','شیر','پنیر']),
+  nid:20
+});
+let S = START();
+const $ = s => document.querySelector(s);
+const app = $('#app');
+if (new URLSearchParams(location.search).has('clean')) document.body.classList.add('clean');
+
+function qtyHTML(qs){return qs.map(([q,u])=>`${faH(q)} ${u}`).join('<span class="plus">و</span>');}
+function boxSVG(){
+  return `<svg class="box" viewBox="0 0 30 30" aria-hidden="true"><path d="M6.5 5.2 C 11 4.2, 20 4.6, 24.6 5.6 C 25.6 11, 25.2 19, 24.4 24.6 C 18 25.6, 11 25.2, 5.4 24.4 C 4.6 18, 4.8 10, 6.5 5.2 Z"/><path class="tick" d="M8 15.5 L13 21 L24.5 7.5"/></svg>`;
+}
+function strikeSVG(){
+  return `<svg class="strike" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="M1 9 C 20 5, 35 10, 52 7 S 82 4, 99 6.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function render(){
+  const g = $('#groups'); g.innerHTML='';
+  const order=['meydan','nanvai','super'];
+  let left=0;
+  order.forEach(pk=>{
+    const its=S.items.filter(i=>i.p===pk); if(!its.length) return;
+    left+=its.length;
+    const P=PLACES[pk];
+    const sec=document.createElement('section'); sec.className='group';
+    sec.innerHTML=`<span class="signwrap"><span class="sign" style="--c:${P.c}"><span class="pin"></span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${P.c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P.icon}</svg>
+      <b>${P.name}</b><em>${faH(its.length)} قلم</em></span></span>
+      <ul class="items"></ul>`;
+    const ul=sec.querySelector('ul');
+    its.forEach(it=>{
+      const li=document.createElement('li'); li.className='item'+(it.fresh?' new':''); li.tabIndex=0; li.dataset.id=it.id;
+      li.setAttribute('role','checkbox'); li.setAttribute('aria-checked','false');
+      li.innerHTML=`${boxSVG()}<div class="nmw"><span class="n">${it.n}${strikeSVG()}</span></div><div class="qty">${qtyHTML(it.qs)}</div>`;
+      li.appendChild(document.getElementById('stampTpl').content.cloneNode(true));
+      li.addEventListener('click',()=>check(li,it));
+      li.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();check(li,it);}});
+      ul.appendChild(li); it.fresh=false;
+    });
+    g.appendChild(sec);
+  });
+  $('#count').innerHTML = left ? `${faH(left)} قلم مانده` : 'همه خریده شد!';
+  // پیشنهادها
+  const sr=$('#sugRows'); sr.innerHTML='';
+  const sug=[...S.sugg].sort((a,b)=>b.days/b.M-a.days/a.M).slice(0,5);
+  $('#suggest').style.display=sug.length?'':'none';
+  sug.forEach(s=>{
+    const d=document.createElement('div'); d.className='srow';
+    const pct=Math.min(100,Math.round(s.days/s.M*100));
+    d.innerHTML=`<div class="nm"><b>${s.n} <span style="font-family:var(--f-hand);font-weight:700;color:var(--marker);font-size:18px">${faH(s.q)} ${s.u}</span></b></div>
+      <button class="btn-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>اضافه کن</button>
+      <button class="btn-text">فعلاً نه</button>
+      <div class="meta"><span>${fa(s.days)} روز از خرید قبلی · معمولاً هر ${fa(s.M)} روز</span><span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span></div>`;
+    const [add,no]=d.querySelectorAll('button');
+    add.onclick=()=>{d.classList.add('gone');setTimeout(()=>{S.sugg=S.sugg.filter(x=>x!==s);addItem({n:s.n,u:s.u,q:s.q,p:s.p},true);},250);};
+    no.onclick=()=>{d.classList.add('gone');setTimeout(()=>{S.sugg=S.sugg.filter(x=>x!==s);render();toast(`${s.n} تا حدود ${fa(Math.round(s.M*1.5))} روز پیشنهاد نمی‌شود`);},250);};
+    sr.appendChild(d);
+  });
+  // خریده‌شده
+  const bl=$('#boughtList'); bl.innerHTML='';
+  S.bought.forEach((b,i)=>{const li=document.createElement('li');li.innerHTML=`<s>${b.n}</s><small>${b.t}</small>`;li.title='برگرداندن به فهرست';
+    li.onclick=()=>{S.bought.splice(i,1);const c=CATALOG.find(x=>x.n===b.n)||{u:'عدد',q:1,p:'super'};S.items.push({id:++S.nid,n:b.n,p:c.p,qs:[[c.q,c.u]],fresh:true});render();};bl.appendChild(li);});
+  $('#boughtLbl').textContent=`خریده‌شده (${fa(S.bought.length)})`;
+  app.classList.toggle('is-empty', !S.items.length && !S.sugg.length && $('#tEmpty').getAttribute('aria-pressed')==='true' || app.dataset.forceEmpty==='1');
+}
+function check(li,it){
+  if(li.classList.contains('checking')) return;
+  li.classList.add('checking'); li.setAttribute('aria-checked','true');
+  if(navigator.vibrate) navigator.vibrate(10);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(()=>{li.style.maxHeight=li.offsetHeight+'px';requestAnimationFrame(()=>li.classList.add('leaving'));},reduce?400:900);
+  setTimeout(()=>{S.items=S.items.filter(x=>x!==it);S.bought.unshift({n:it.n,t:'همین حالا'});render();},reduce?560:1160);
+}
+function addItem(c,fromSug){
+  const ex=S.items.find(i=>i.n===c.n);
+  if(ex){ const q=ex.qs.find(x=>x[1]===c.u); if(q) q[0]+=c.q; else ex.qs.push([c.q,c.u]); ex.fresh=true; render(); toast(`${c.n} تجمیع شد`); return;}
+  const first=!S.known.has(c.n); S.known.add(c.n);
+  S.items.push({id:++S.nid,n:c.n,p:c.p,qs:[[c.q,c.u]],fresh:true});
+  render();
+  if(first && c.s!==false && !fromSug) askFreq(c.n); else hideFreq();
+}
+/* پرسش شروع سرد */
+let freqFor=null;
+function askFreq(n){
+  freqFor=n; const f=$('#freq');
+  $('#freqItem').textContent=`«${n}» به فهرست اضافه شد`;
+  $('#freqWhy').textContent='اختیاری — تا پیشنهادها از همین هفته شروع شوند';
+  $('#freqWhy').className='why';
+  f.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed','false'));
+  f.classList.add('on'); requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add('show')));
+}
+function hideFreq(){const f=$('#freq');f.classList.remove('show');setTimeout(()=>{if(!f.classList.contains('show'))f.classList.remove('on')},320);}
+document.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{
+  document.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));
+  o.setAttribute('aria-pressed','true');
+  $('#freqWhy').textContent=`ثبت شد؛ حدود هر ${fa(o.dataset.d)} روز یادت می‌اندازم`; $('#freqWhy').className='done';
+  setTimeout(hideFreq,900);
+});
+$('#freqSkip').onclick=hideFreq;
+
+/* افزودن سریع */
+const inp=$('#inp'), ac=$('#ac'), addBtn=$('#addBtn'); let hits=[];
+inp.addEventListener('input',()=>{
+  const v=inp.value.trim(); addBtn.disabled=!v;
+  if(v.length<2){ac.classList.remove('on');ac.innerHTML='';hits=[];return;}
+  hits=CATALOG.filter(c=>c.n.startsWith(v)).concat(CATALOG.filter(c=>!c.n.startsWith(v)&&c.n.includes(v))).slice(0,4);
+  ac.innerHTML=hits.map((c,i)=>`<li role="option" data-i="${i}" class="${i?'':'hl'}"><b>${c.n.replace(v,'<mark>'+v+'</mark>')}</b><span class="u">${faH(c.q)} ${c.u}</span><span class="p">${PLACES[c.p].name}</span></li>`).join('');
+  ac.classList.toggle('on',hits.length>0);
+});
+ac.addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;commit(hits[+li.dataset.i]);});
+$('#qa').addEventListener('submit',e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;commit(hits[0]||{n:v,u:'عدد',q:1,p:'super',s:true});});
+function commit(c){app.dataset.forceEmpty='0';$('#tEmpty').setAttribute('aria-pressed','false');addItem(c);inp.value='';addBtn.disabled=true;ac.classList.remove('on');ac.innerHTML='';hits=[];}
+
+/* خروجی متنی */
+$('#share').onclick=()=>{
+  const txt=['فهرست خرید'].concat(Object.keys(PLACES).flatMap(k=>{const its=S.items.filter(i=>i.p===k);return its.length?['— '+PLACES[k].name,...its.map(i=>'• '+i.n+' '+i.qs.map(([q,u])=>fa(q)+' '+u).join(' و '))]:[]})).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('متن فهرست کپی شد'),()=>toast('متن فهرست آماده است'));
+};
+let tt; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800);}
+
+/* نوار نمونه */
+$('#tEmpty').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);app.dataset.forceEmpty=on?'1':'0';hideFreq();render();};
+$('#tReset').onclick=()=>{S=START();app.dataset.forceEmpty='0';$('#tEmpty').setAttribute('aria-pressed','false');hideFreq();render();};
+
+const P=new URLSearchParams(location.search);
+render();
+if(P.get('state')==='empty'){app.dataset.forceEmpty='1';render();}
+if(P.get('state')==='add'){inp.value='شی';inp.dispatchEvent(new Event('input'));}
+if(P.get('state')==='freq'){addItem({n:'شیر کاکائو',u:'بطری',q:1,p:'super',s:true});}
+if(P.get('state')==='check'){setTimeout(()=>document.querySelector('.item').click(),300);}
+</script>
+</body>
+</html>
