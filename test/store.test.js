@@ -181,8 +181,10 @@ test('v1 data migrates: catalog-default places drop, real choices and history st
   assert.deepEqual(s.places, []);
   assert.equal('menuSeen' in s, false);
   assert.deepEqual(s.list.map(r => Object.keys(r).sort()), [['id', 'key', 'qs'], ['id', 'key', 'qs'], ['id', 'key', 'qs']]);
+  assert.equal(s.items['مرغ'].place, null);
   assert.equal(placeOf(s, 'مرغ'), 'ghassabi');
   assert.equal(placeOf(s, 'شیر'), 'meydan');
+  assert.equal(s.items['زعفران'].place, null);
   assert.equal(placeOf(s, 'زعفران'), 'super');
   assert.deepEqual(s.items['شیر'].ticks, v1.items['شیر'].ticks);
   assert.equal(s.items['شیر'].usualDays, 7);
@@ -196,4 +198,50 @@ test('migrating v2 data is a no-op', () => {
   const s = blank();
   add(s, { name: 'شیر', place: 'meydan' });
   assert.deepEqual(migrate(structuredClone(s)), s);
+});
+
+test('v1 migration keeps a place that differed from the v1 catalog, including سنگک moved to سوپر', () => {
+  const v1 = {
+    items: {
+      'سنگک': { name: 'سنگک', unit: 'عدد', qty: 2, place: 'super', suggest: true, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 },
+      'بربری': { name: 'بربری', unit: 'عدد', qty: 1, place: 'nanvai', suggest: true, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 },
+      'مرغ': { name: 'مرغ', unit: 'کیلو', qty: 1, place: 'nanvai', suggest: false, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 },
+      'شیر': { name: 'شیر', unit: 'لیتر', qty: 1, place: 'super', suggest: true, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 },
+      'زعفران': { name: 'زعفران', unit: 'عدد', qty: 1, place: 'meydan', suggest: true, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 },
+    },
+    list: [{ id: 1, key: 'سنگک', place: 'super', qs: [[2, 'عدد']] }],
+  };
+  const s = migrate(v1);
+  assert.equal(s.items['سنگک'].place, 'super');
+  assert.equal(placeOf(s, 'سنگک'), 'super');
+  assert.equal(s.items['بربری'].place, null);
+  assert.equal(placeOf(s, 'بربری'), 'nanvai');
+  assert.equal(s.items['مرغ'].place, 'nanvai');
+  assert.equal(placeOf(s, 'مرغ'), 'nanvai');
+  assert.equal(s.items['شیر'].place, null);
+  assert.equal(placeOf(s, 'شیر'), 'super');
+  assert.equal(s.items['زعفران'].place, 'meydan');
+  assert.equal(placeOf(s, 'زعفران'), 'meydan');
+});
+
+test('loading v1 data writes the migrated v2 state back to storage', () => {
+  const storage = memory();
+  storage.setItem('smart-shopping-list:v1', JSON.stringify({
+    items: {
+      'سنگک': { name: 'سنگک', unit: 'عدد', qty: 2, place: 'super', suggest: true, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 },
+      'مرغ': { name: 'مرغ', unit: 'کیلو', qty: 1, place: 'super', suggest: false, ticks: [], usualDays: null, rejects: 0, snoozeUntil: 0 },
+    },
+    list: [],
+  }));
+  const s = load(storage);
+  const stored = JSON.parse(storage.getItem('smart-shopping-list:v1'));
+  assert.equal(s.version, SCHEMA);
+  assert.equal(stored.version, SCHEMA);
+  assert.equal(stored.items['سنگک'].place, 'super');
+  assert.equal(stored.items['مرغ'].place, null);
+  assert.equal(placeOf(s, 'سنگک'), 'super');
+  assert.equal(placeOf(s, 'مرغ'), 'ghassabi');
+  const empty = memory();
+  load(empty);
+  assert.equal(empty.getItem('smart-shopping-list:v1'), null);
 });

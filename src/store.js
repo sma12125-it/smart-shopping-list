@@ -19,10 +19,15 @@ export const blank = () => ({
 
 const catalogByKey = new Map(CATALOG.map(c => [normalize(c.name), c]));
 
-// v1 copied the catalog place onto every item and row; only a different value was the user's own choice.
+// v1 always stored a place, relative to the v1 catalog. Meat later moved to قصابی;
+// everything else kept the same id. Unknown items defaulted to سوپر.
+const V1_PLACE = { 'مرغ': 'super', 'گوشت چرخ‌کرده': 'super', 'گوشت گوسفندی': 'super' };
+const v1Place = key => V1_PLACE[key] ?? catalogByKey.get(key)?.place ?? CUSTOM.place;
+
+// A stored place is the user's choice only when it differs from that v1 default.
 function fromV1(data) {
   const items = Object.fromEntries(Object.entries(data.items ?? {}).map(([key, { place, ...r }]) => {
-    const own = place && place !== catalogByKey.get(key)?.place && place !== CUSTOM.place ? place : null;
+    const own = place && place !== v1Place(key) ? place : null;
     return [key, { ...r, place: own }];
   }));
   const list = (data.list ?? []).map(({ place, ...row }) => row);
@@ -38,7 +43,12 @@ export function migrate(data) {
 
 export function load(storage = globalThis.localStorage) {
   try {
-    return migrate(JSON.parse(storage.getItem(KEY)));
+    const raw = storage.getItem(KEY);
+    if (!raw) return blank();
+    const data = JSON.parse(raw);
+    const s = migrate(data);
+    if ((data.version ?? 1) < SCHEMA) save(s, storage);
+    return s;
   } catch {
     return blank();
   }
