@@ -45,11 +45,15 @@ export function timing(name) {
   return { duration, easing: supportsLinear() ? easing : FALLBACK_EASING };
 }
 
-// Reduced motion: no movement, only a 150ms ease-out fade towards the final opacity.
+// Reduced motion: drop every transform; only a 150ms ease-out fade towards the final opacity.
+export function reducedFrames(frames) {
+  const end = frames.at(-1).opacity ?? 1;
+  return [{ opacity: frames[0].opacity ?? end }, { opacity: end }];
+}
+
 export function anim(el, frames, name, extra = {}) {
   if (reducedMotion()) {
-    const end = frames.at(-1).opacity ?? 1;
-    return el.animate([{ opacity: frames[0].opacity ?? end }, { opacity: end }], { duration: 150, easing: 'ease-out', fill: extra.fill ?? 'none' });
+    return el.animate(reducedFrames(frames), { duration: 150, easing: 'ease-out', fill: extra.fill ?? 'none' });
   }
   return el.animate(frames, { ...timing(name), fill: 'both', ...extra });
 }
